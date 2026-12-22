@@ -674,8 +674,8 @@ function Topics({ me, posts, open, act }) {
   return (
     <div>
       <div className="intro">
-        <b>2027년에 꼭 함께 논의하고 싶은 주제를 올려 주세요.</b> 공감을 많이 받은 주제부터 2월 16일 공통 과제 토의에서 다뤄요.
-        영역마다 공감은 <b>{LIKE_LIMIT}개</b>까지 누를 수 있어요.
+        <b>2027년에 함께 논의하고 싶은 주제를 올려 주시고, 다른 선생님들이 올린 다양한 주제에도 공감(♥)을 눌러 주세요.</b><br />
+        공감을 많이 받은 주제를 가지고 <b>2월 16일 공통 과제 토의(회의)</b>를 진행해요. 영역마다 공감은 <b>{LIKE_LIMIT}개</b>까지 누를 수 있어요.
       </div>
       <div className="seg">
         {Object.entries(AREAS).map(([k, a]) => (
@@ -1112,7 +1112,7 @@ function App() {
 
       <nav className="tabs">
         <button className={tab === "reflect" ? "on" : ""} onClick={() => setTab("reflect")}>① 2026 돌아보기</button>
-        <button className={tab === "topics" ? "on" : ""} onClick={() => setTab("topics")}>② 2027 논의 주제</button>
+        <button className={tab === "topics" ? "on" : ""} onClick={() => setTab("topics")}>② 2027 논의 주제 선정</button>
         <button className={tab === "decisions" ? "on" : ""} onClick={() => setTab("decisions")}>③ 2027 운영 결정</button>
         {me.is_admin && <button className={tab === "admin" ? "on" : ""} onClick={() => setTab("admin")}>관리</button>}
       </nav>

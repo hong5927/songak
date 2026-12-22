@@ -108,7 +108,21 @@ th{font-size:12px;color:var(--muted)}
 .modal-head h3{margin:0}
 .x{background:none;border:none;font-size:24px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2a28;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:90vw;z-index:60;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.lead-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14px}
+.lead-actions{display:flex;gap:10px;align-items:center}
+.small-btn{padding:5px 10px;font-size:13px}
+.summary{background:#fff;border:2px solid var(--pri-soft);border-radius:14px;padding:14px 16px;margin-top:14px}
+.summary.muted{border-style:dashed}
+.summary-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.summary-head .btn{margin-left:auto}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.summary-grid label{margin-top:0}
+.summary-btns{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.sum-label{font-weight:700;font-size:13px;margin-bottom:4px}
+.sum-label.good{color:var(--good-ink)}.sum-label.bad{color:var(--bad-ink)}
+.mini-select{padding:4px 8px;font-size:13px;width:auto;max-width:180px}
 @media (max-width:720px){
+  .summary-grid{grid-template-columns:1fr}
   .board.two{grid-template-columns:1fr}
   .rank-grid{grid-template-columns:1fr}
   .title{font-size:16px}
@@ -129,9 +143,9 @@ const SUPABASE_ANON_KEY = "sb_publishable_K0twYcjIuVn_PxAQZimuRg_Jgap2sPc";
 
 // 소속 목록 (학교 사정에 맞게 고쳐 쓰세요. '해당 없음'은 꼭 남겨 두세요)
 const GROUPS = {
-  subject: { label: "교과", list: ["국어", "영어", "수학", "사회", "과학", "음악", "미술", "체육", "교양(제2외국어 등)", "기술·가정·정보", "비교과(보건·상담·사서 등)", "해당 없음"] },
-  dept: { label: "부서", list: ["교무운영부", "학생안전부", "혁신연구부", "교육과정부", "진로진학부", "교육지원부", "창체지원부", "AI정보부", "건강지원부", "해당 없음"] },
-  grade: { label: "학년", list: ["1학년부", "2학년부", "3학년부", "해당 없음"] },
+  subject: { label: "교과", lead: "간사", list: ["국어과", "영어(외국어)과", "수학과", "사회과", "과학과", "기술가정과", "예능과", "교양과", "해당 없음"] },
+  dept: { label: "부서", lead: "기획", list: ["교무운영부", "학생안전부", "혁신연구부", "교육과정부", "진로진학부", "교육지원부", "창체지원부", "AI정보부", "건강지원부", "해당 없음"] },
+  grade: { label: "학년", lead: "기획", list: ["1학년부", "2학년부", "3학년부", "해당 없음"] },
 };
 const AREAS = {
   student: { label: "학생 영역", hint: "학생 지도, 등·하교 지도, 자율학습(주말) 등" },
@@ -156,6 +170,8 @@ const ERRORS = {
   NOT_ALLOWED: "권한이 없거나 이미 삭제된 글이에요.",
   NOT_ADMIN: "관리자만 쓸 수 있는 기능이에요.",
   BAD_INPUT: "입력 내용을 확인해 주세요.",
+  LEAD_TAKEN: "이미 다른 선생님이 이 보드의 정리 담당을 맡았어요. 잘못된 경우 관리자에게 알려 주세요.",
+  NOT_LEAD: "이 보드의 정리 담당만 최종 정리를 쓸 수 있어요.",
 };
 function errText(e) {
   const m = (e && e.message) || String(e);
@@ -255,7 +271,7 @@ function Modal({ title, onClose, children }) {
   );
 }
 
-function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true }) {
+function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true, anonOnly = false }) {
   const [text, setText] = useState("");
   const [anon, setAnon] = useState(defaultAnon);
   const [busy, setBusy] = useState(false);
@@ -263,7 +279,7 @@ function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true
     e.preventDefault();
     if (!text.trim()) return;
     setBusy(true);
-    const ok = await onSubmit(text.trim(), anon);
+    const ok = await onSubmit(text.trim(), anonOnly ? true : anon);
     setBusy(false);
     if (ok) setText("");
   };
@@ -271,10 +287,12 @@ function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true
     <form className={"composer" + (compact ? " compact" : "")} onSubmit={go}>
       <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} rows={compact ? 2 : 3} maxLength={compact ? 500 : 1000} disabled={disabled} />
       <div className="composer-row">
-        <div className="seg small-seg">
-          <button type="button" className={anon ? "on" : ""} onClick={() => setAnon(true)} disabled={disabled}>익명</button>
-          <button type="button" className={!anon ? "on" : ""} onClick={() => setAnon(false)} disabled={disabled}>실명</button>
-        </div>
+        {anonOnly ? <span className="small muted">🔒 익명으로 올라가요</span> : (
+          <div className="seg small-seg">
+            <button type="button" className={anon ? "on" : ""} onClick={() => setAnon(true)} disabled={disabled}>익명</button>
+            <button type="button" className={!anon ? "on" : ""} onClick={() => setAnon(false)} disabled={disabled}>실명</button>
+          </div>
+        )}
         <button className="btn primary" disabled={disabled || busy || !text.trim()}>{compact ? "댓글" : "올리기"}</button>
       </div>
     </form>
@@ -300,7 +318,7 @@ function CardTools({ item, type, me, act }) {
 }
 
 // ------------------------------------------------------------------ 돌아보기 탭
-function Reflect({ me, posts, open, act, openProfile }) {
+function Reflect({ me, posts, groups, open, act, openProfile }) {
   const [gtype, setGtype] = useState("subject");
   const myGroup = me[gtype];
   const [view, setView] = useState(null);
@@ -314,7 +332,17 @@ function Reflect({ me, posts, open, act, openProfile }) {
     return c;
   }, [posts, gtype]);
 
-  const add = (col) => (text, anon) => act("add_post", { p_kind: "reflection", p_group_type: gtype, p_group_name: current, p_col: col, p_area: null, p_content: text, p_anonymous: anon });
+  const add = (col) => (text) => act("add_post", { p_kind: "reflection", p_group_type: gtype, p_group_name: current, p_col: col, p_area: null, p_content: text, p_anonymous: true });
+  const lead = groups.leads.find((l) => l.group_type === gtype && l.group_name === current);
+  const summary = groups.summaries.find((x) => x.group_type === gtype && x.group_name === current);
+  const isLead = lead && lead.is_me;
+  const canSummarize = isLead || me.is_admin;
+  const exportBoard = () => {
+    const out = [["소속", "칸", "내용", "작성 시각"]];
+    items.forEach((p) => out.push([current, p.col === "good" ? "잘된 점" : "아쉬운 점", p.content, fmt(p.created_at)]));
+    if (summary) { out.push([]); out.push([current, "최종 정리 - 잘된 점", summary.good, fmt(summary.updated_at)]); out.push([current, "최종 정리 - 개선 방향", summary.bad, fmt(summary.updated_at)]); }
+    csvDownload(`돌아보기_${current}.csv`, out);
+  };
 
   return (
     <div>
@@ -335,12 +363,14 @@ function Reflect({ me, posts, open, act, openProfile }) {
         {!myGroup && <button className="btn ghost" onClick={openProfile}>내 {GROUPS[gtype].label} 설정하기</button>}
         {myGroup && current !== myGroup && myGroup !== "해당 없음" && <button className="btn ghost" onClick={() => setView(null)}>내 소속으로</button>}
       </div>
+      <LeadBar gtype={gtype} current={current} myGroup={myGroup} lead={lead} isLead={isLead} act={act} onExport={exportBoard} />
       {!canWrite && open && <p className="small muted note">다른 {GROUPS[gtype].label}의 보드는 읽기만 할 수 있어요.</p>}
+      <p className="small muted note">돌아보기 글은 모두 익명으로 올라가요. 작성자는 관리자도 알 수 없어요.</p>
       <div className="board two">
         {[["good", "잘된 점", "👍"], ["bad", "아쉬운 점 · 개선할 점", "🛠"]].map(([col, label, icon]) => (
           <div key={col} className={"column " + col}>
             <div className="col-head">{icon} {label} <span className="count">{items.filter((p) => p.col === col).length}</span></div>
-            {canWrite && <Composer key={gtype + current + col} placeholder={`${current} — ${label}`} onSubmit={add(col)} />}
+            {canWrite && <Composer key={gtype + current + col} anonOnly placeholder={`${current} — ${label}`} onSubmit={add(col)} />}
             {items.filter((p) => p.col === col).slice().reverse().map((p) => (
               <div key={p.id} className={"card" + (p.hidden ? " hidden-card" : "")}>
                 <div className="card-text">{p.content}</div>
@@ -351,6 +381,65 @@ function Reflect({ me, posts, open, act, openProfile }) {
           </div>
         ))}
       </div>
+      <SummaryPanel key={gtype + current} gtype={gtype} current={current} summary={summary} lead={lead} canEdit={canSummarize} act={act} />
+    </div>
+  );
+}
+
+function LeadBar({ gtype, current, myGroup, lead, isLead, act, onExport }) {
+  const role = GROUPS[gtype].label + " " + GROUPS[gtype].lead;
+  const claim = () => { if (confirm(`${current}의 ${GROUPS[gtype].lead}로서 이 보드의 정리 담당을 맡을까요?`)) act("claim_lead", { p_group_type: gtype }); };
+  const release = () => { if (confirm("정리 담당을 내려놓을까요?")) act("release_lead", { p_group_type: gtype, p_group_name: current }); };
+  return (
+    <div className="lead-bar">
+      {lead ? (
+        <span>📝 정리 담당({role}): <b>{lead.name}</b> 선생님{isLead ? " · 나" : ""}</span>
+      ) : (
+        <span className="muted">📝 아직 정리 담당({role})이 없어요.</span>
+      )}
+      <span className="lead-actions">
+        {!lead && current === myGroup && <button className="btn small-btn primary" onClick={claim}>{GROUPS[gtype].lead}{gtype === "subject" ? "라면" : "이라면"}, 정리 담당 맡기</button>}
+        {isLead && <button className="btn small-btn" onClick={onExport}>이 보드 내려받기(CSV)</button>}
+        {isLead && <button className="link" onClick={release}>내려놓기</button>}
+      </span>
+    </div>
+  );
+}
+
+function SummaryPanel({ gtype, current, summary, lead, canEdit, act }) {
+  const [editing, setEditing] = useState(false);
+  const [good, setGood] = useState(summary ? summary.good : "");
+  const [bad, setBad] = useState(summary ? summary.bad : "");
+  useEffect(() => { if (!editing) { setGood(summary ? summary.good : ""); setBad(summary ? summary.bad : ""); } }, [summary, editing]);
+  const save = async () => {
+    const ok = await act("save_summary", { p_group_type: gtype, p_group_name: current, p_good: good, p_bad: bad });
+    if (ok) setEditing(false);
+  };
+  const empty = !summary || (!summary.good && !summary.bad);
+  if (!canEdit && empty) return (
+    <div className="summary muted small">✅ 최종 정리: {lead ? `${lead.name} 선생님이 의견을 모아 정리할 예정이에요.` : "정리 담당이 정해지면 이곳에 정리 내용이 올라와요."}</div>
+  );
+  return (
+    <div className="summary">
+      <div className="summary-head">
+        <b>✅ {current} 최종 정리</b>
+        {summary && summary.updated_at && <span className="small muted">{summary.updated_by_name} · {fmt(summary.updated_at)}</span>}
+        {canEdit && !editing && <button className="btn small-btn primary" onClick={() => setEditing(true)}>{empty ? "정리 쓰기" : "고치기"}</button>}
+      </div>
+      {editing ? (
+        <div className="summary-grid">
+          <div><label>잘된 점 정리</label><textarea rows={6} value={good} onChange={(e) => setGood(e.target.value)} placeholder="위 의견을 묶어서 정리해 주세요" /></div>
+          <div><label>아쉬운 점 · 2027 개선 방향</label><textarea rows={6} value={bad} onChange={(e) => setBad(e.target.value)} placeholder="2월 17일 협의에서 다룰 개선 방향" /></div>
+          <div className="summary-btns"><button className="btn" onClick={() => setEditing(false)}>취소</button><button className="btn primary" onClick={save}>저장</button></div>
+        </div>
+      ) : empty ? (
+        <p className="small muted">아직 정리 내용이 없어요. 의견이 모이면 '정리 쓰기'를 눌러 정리해 주세요. 마감 뒤에도 고칠 수 있어요.</p>
+      ) : (
+        <div className="summary-grid">
+          <div><div className="sum-label good">잘된 점 정리</div><div className="card-text">{summary.good || "—"}</div></div>
+          <div><div className="sum-label bad">아쉬운 점 · 2027 개선 방향</div><div className="card-text">{summary.bad || "—"}</div></div>
+        </div>
+      )}
     </div>
   );
 }
@@ -430,7 +519,7 @@ function csvDownload(name, rows) {
   a.click();
 }
 
-function Admin({ token, me, posts, act, reloadMe }) {
+function Admin({ token, me, posts, groups, act, reloadMe }) {
   const [rows, setRows] = useState(null);
   const [openAt, setOpenAt] = useState(toLocalInput(me.open_at));
   const [closeAt, setCloseAt] = useState(toLocalInput(me.close_at));
@@ -480,6 +569,39 @@ function Admin({ token, me, posts, act, reloadMe }) {
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section>
+        <h3>📝 정리 담당 현황</h3>
+        <p className="small muted">교과 간사·부서 기획·학년 기획이 각 보드에서 스스로 맡아요. 잘못 맡았거나 비어 있으면 여기서 지정·해제할 수 있어요.</p>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>구분</th><th>보드</th><th>정리 담당</th><th>최종 정리</th><th>지정 / 변경</th></tr></thead>
+            <tbody>
+              {Object.entries(GROUPS).flatMap(([gt, g]) => g.list.filter((n) => n !== "해당 없음").map((n) => {
+                const l = groups.leads.find((x) => x.group_type === gt && x.group_name === n);
+                const sm = groups.summaries.find((x) => x.group_type === gt && x.group_name === n);
+                const members = (rows || []).filter((r) => r[gt] === n);
+                const others = (rows || []).filter((r) => r[gt] !== n);
+                return (
+                  <tr key={gt + n}>
+                    <td className="small">{g.label} {g.lead}</td>
+                    <td>{n}</td>
+                    <td>{l ? l.name : <span className="badge">없음</span>}</td>
+                    <td>{sm && (sm.good || sm.bad) ? <span className="badge ok">작성됨</span> : <span className="badge">미작성</span>}</td>
+                    <td>
+                      <select className="mini-select" value={l ? l.neis_id : ""} onChange={(e) => act("admin_set_lead", { p_group_type: gt, p_group_name: n, p_neis_id: e.target.value || null })}>
+                        <option value="">— 없음 —</option>
+                        {members.length > 0 && <optgroup label={`${n} 소속`}>{members.map((r) => <option key={r.neis_id} value={r.neis_id}>{r.name}</option>)}</optgroup>}
+                        <optgroup label="그 밖의 교직원">{others.map((r) => <option key={r.neis_id} value={r.neis_id}>{r.name}</option>)}</optgroup>
+                      </select>
+                    </td>
+                  </tr>
+                );
+              }))}
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -536,7 +658,7 @@ function ProfileModal({ me, token, onClose, onSaved, first }) {
   };
   return (
     <Modal title={first ? "먼저 내 소속을 알려 주세요" : "내 소속"} onClose={first ? () => {} : onClose}>
-      <p className="small muted">2026학년도에 맡았던 교과·부서·학년을 골라 주세요. 이 소속의 돌아보기 보드에 글을 쓸 수 있어요.</p>
+      <p className="small muted">2026학년도에 맡았던 교과·부서·학년을 골라 주세요. 이 소속의 돌아보기 보드에 글을 쓸 수 있어요. 소속을 바꾸면 예전 소속의 정리 담당은 자동으로 내려놓게 돼요.</p>
       {Object.entries(GROUPS).map(([k, g]) => (
         <div key={k}>
           <label>{g.label}</label>
@@ -579,6 +701,7 @@ function App() {
   const [token, setToken] = useState(store.get());
   const [me, setMe] = useState(null);
   const [posts, setPosts] = useState([]);
+  const [groups, setGroups] = useState({ leads: [], summaries: [] });
   const [tab, setTab] = useState("reflect");
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
@@ -598,7 +721,10 @@ function App() {
     try { setMe(await rpc("get_me", { p_token: token })); } catch (e) { handleErr(e); }
   }, [token, handleErr]);
   const loadBoard = useCallback(async () => {
-    try { setPosts(await rpc("list_board", { p_token: token })); } catch (e) { handleErr(e); }
+    try {
+      const [b, g] = await Promise.all([rpc("list_board", { p_token: token }), rpc("list_groups", { p_token: token })]);
+      setPosts(b); setGroups(g);
+    } catch (e) { handleErr(e); }
   }, [token, handleErr]);
 
   useEffect(() => { if (token) { loadMe(); loadBoard(); } }, [token]);
@@ -656,9 +782,9 @@ function App() {
       </nav>
 
       <main>
-        {tab === "reflect" && <Reflect me={me} posts={posts} open={open} act={act} openProfile={() => setModal("profile")} />}
+        {tab === "reflect" && <Reflect me={me} posts={posts} groups={groups} open={open} act={act} openProfile={() => setModal("profile")} />}
         {tab === "topics" && <Topics me={me} posts={posts} open={open} act={act} />}
-        {tab === "admin" && me.is_admin && <Admin token={token} me={me} posts={posts} act={act} reloadMe={loadMe} />}
+        {tab === "admin" && me.is_admin && <Admin token={token} me={me} posts={posts} groups={groups} act={act} reloadMe={loadMe} />}
       </main>
 
       {(needProfile || modal === "profile") && (

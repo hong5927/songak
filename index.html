@@ -165,6 +165,13 @@ th{font-size:12px;color:var(--muted)}
   .app{max-width:none;padding:0}
   .intro{border:none;padding:0 0 10px}
 }
+.reset{border-color:#f0c9c4 !important}
+.reset-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.reset-item{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px;margin:0}
+.reset-item input{width:auto}
+.reset-confirm{display:flex;gap:8px;margin-top:8px}
+.reset-confirm input{max-width:260px}
+.danger-btn{background:var(--danger);border-color:var(--danger);color:#fff}
 .mini-select{padding:4px 8px;font-size:13px;width:auto;max-width:180px}
 @media (max-width:720px){
   .dec-grid,.dec-grid.three{grid-template-columns:1fr}
@@ -805,6 +812,50 @@ function Decisions({ me, posts, decisions, act }) {
   );
 }
 
+// ------------------------------------------------------------------ 초기화
+const RESET_ITEMS = [
+  ["topics", "2027 논의 주제 (댓글·공감 포함)", true],
+  ["entries", "2026 돌아보기 개인 작성", true],
+  ["summaries", "2026 돌아보기 최종 정리(제출본)", true],
+  ["decisions", "2027 운영 결정", true],
+  ["leads", "정리 담당 지정 (교과 간사·부서 기획)", false],
+  ["profiles", "교직원 소속 (교과·부서·학년) — 다음 접속 때 다시 골라요", false],
+  ["passwords", "비밀번호 (관리자 제외) — 다음 접속 때 다시 정해요", false],
+];
+function ResetPanel({ token, onDone }) {
+  const [sel, setSel] = useState(Object.fromEntries(RESET_ITEMS.map(([k, , d]) => [k, d])));
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState(false);
+  const any = Object.values(sel).some(Boolean);
+  const run = async () => {
+    const names = RESET_ITEMS.filter(([k]) => sel[k]).map(([, l]) => "· " + l.split(" — ")[0]).join("\n");
+    if (!confirm("아래 내용을 모두 지울까요? 되돌릴 수 없어요.\n\n" + names)) return;
+    setBusy(true);
+    try {
+      const r = await rpc("admin_reset", { p_token: token, p_topics: sel.topics, p_entries: sel.entries, p_summaries: sel.summaries,
+        p_decisions: sel.decisions, p_leads: sel.leads, p_profiles: sel.profiles, p_passwords: sel.passwords });
+      setWord("");
+      onDone(`초기화했어요. 논의 주제 ${r.topics}개 · 돌아보기 ${r.entries}개 · 최종 정리 ${r.summaries}개 · 운영 결정 ${r.decisions}개 · 정리 담당 ${r.leads}건 · 소속 ${r.profiles}명 · 비밀번호 ${r.passwords}명`);
+    } catch (e) { alert(errText(e)); }
+    setBusy(false);
+  };
+  return (
+    <section className="reset">
+      <h3>🧹 시험 운영 데이터 초기화</h3>
+      <p className="small muted">예시로 운영해 본 뒤 실제 운영 전에 지울 때 쓰세요. 1학기 자료, 교직원 명단, 관리자 지정, 작성 기간은 그대로 남아요.</p>
+      <div className="reset-list">
+        {RESET_ITEMS.map(([k, label]) => (
+          <label key={k} className="reset-item"><input type="checkbox" checked={sel[k]} onChange={(e) => setSel({ ...sel, [k]: e.target.checked })} /> {label}</label>
+        ))}
+      </div>
+      <div className="reset-confirm">
+        <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="확인을 위해 '초기화'라고 입력" />
+        <button className="btn danger-btn" disabled={busy || !any || word.trim() !== "초기화"} onClick={run}>선택한 데이터 지우기</button>
+      </div>
+    </section>
+  );
+}
+
 // ------------------------------------------------------------------ 관리자 탭
 function csvDownload(name, rows) {
   const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
@@ -932,6 +983,8 @@ function Admin({ token, me, posts, groups, act, reloadMe }) {
         <button className="btn" onClick={exportSummaries}>2026 돌아보기 최종 정리 (CSV)</button>
         <p className="small muted">익명 논의 주제·댓글은 내려받은 파일에서도 '익명'으로 표시돼요.</p>
       </section>
+
+      <ResetPanel act={act} token={token} onDone={(m) => { setMsg(m); load(); reloadMe(); }} />
 
       <section>
         <h3>👥 참여 현황 <span className="muted small">비밀번호 설정 {reg}명 · 참여 {part}명 / 전체 {rows ? rows.length : "-"}명</span></h3>

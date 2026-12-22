@@ -183,6 +183,61 @@ th{font-size:12px;color:var(--muted)}
   .title{font-size:16px}
   .tabs button{padding:10px 8px;font-size:14px}
 }
+/* 41조 연수 관리 */
+.t41-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.t41-sum{margin-left:auto}
+.t41-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t41-quick{margin-top:8px}
+.t41-warn{background:#fff3d6;color:var(--warn);border-radius:8px;padding:6px 10px;margin:8px 0}
+.t41-preview{max-height:260px;overflow:auto;margin-top:8px}
+.t41-preview table,.t41 table{width:100%;border-collapse:collapse;font-size:13px}
+.t41 th,.t41 td,.t41-preview th,.t41-preview td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.t41-cal-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 8px}
+.t41-who{max-width:180px}
+.t41-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.t41-cal .h{text-align:center;font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
+.t41-cal .h.sun{color:var(--danger)}
+.t41-cal .d{min-height:92px;border:1px solid var(--line);border-radius:8px;padding:4px;background:#fff;font-size:12px;overflow:hidden;cursor:pointer}
+.t41-cal .d:hover{border-color:var(--pri)}
+.t41-cal .d.out{visibility:hidden}
+.t41-cal .d.we{background:#f4f2ee}
+.t41-cal .d.sun .dn{color:var(--danger)}
+.t41-cal .d.off{opacity:.45;cursor:default;background:repeating-linear-gradient(45deg,#fafafa,#fafafa 6px,#f0f0f0 6px,#f0f0f0 12px)}
+.t41-cal .d.off:hover{border-color:var(--line)}
+.t41-cal .d.sel{outline:2px solid var(--pri)}
+.t41-cal .d.flag{box-shadow:inset 0 0 0 2px #f2c76b}
+.t41-cal .dn{font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.t41-cal .cnt{white-space:nowrap;font-size:11px;background:var(--pri);color:#fff;border-radius:99px;padding:0 6px;font-weight:700}
+.t41-cal .tag{font-size:10.5px;color:var(--danger)}
+.t41-cal .chip{display:block;border-radius:5px;padding:1px 5px;margin-top:2px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--pri-soft);color:var(--pri)}
+.t41-cal .chip.part{background:#fff3d6;color:var(--warn)}
+.t41-cal .more{font-size:11px;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.legend .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.legend .lg.full{background:var(--pri-soft);border:1px solid var(--pri)}
+.legend .lg.part{background:#fff3d6;border:1px solid var(--warn)}
+.t41-day{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px}
+.t41-day-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.t41-day-head h3{margin:0;font-size:17px}
+.tl{margin-top:10px}
+.tl-row{display:grid;grid-template-columns:130px 1fr 80px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tl-row.dim{opacity:.35}
+.tl-axis{border-bottom:none;padding-bottom:0}
+.tl-track{position:relative;height:30px;background:#faf8f4;border-radius:6px}
+.tl-axis .tl-track{background:none;height:18px}
+.tl-axis .tl-track span{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap}
+.tl-axis .tl-track span:first-child{transform:none}.tl-axis .tl-track span:last-child{transform:translateX(-100%)}
+.tl-track .tick{position:absolute;top:0;bottom:0;border-left:1px dashed #e2ddd3}
+.tl-track .bar{position:absolute;top:4px;bottom:4px;background:var(--pri);color:#fff;border-radius:5px;font-size:11px;padding:3px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tl-track .bar.warn{background:var(--warn)}
+.tl-tools{display:flex;gap:8px;justify-content:flex-end}
+.tl-hours{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px}
+.t41-mgr{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.t41-mgr-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+@media (max-width:640px){
+  .t41-cal{gap:2px}.t41-cal .d{min-height:64px;padding:2px}.t41-cal .chip{font-size:10px;padding:0 3px}.t41-cal .cnt{font-size:9px;padding:0 4px}
+  .tl-row{grid-template-columns:84px 1fr;}.tl-tools{grid-column:1/-1}
+}
 </style>
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
@@ -228,6 +283,8 @@ const ERRORS = {
   PW_TOO_SHORT: "비밀번호는 6자 이상으로 해 주세요.",
   NOT_ALLOWED: "권한이 없거나 이미 삭제된 글이에요.",
   NOT_ADMIN: "관리자만 쓸 수 있는 기능이에요.",
+  NOT_MANAGER: "41조 연수 관리 권한이 없어요.",
+  NOT_OWNER: "권한 관리는 총괄 관리자만 할 수 있어요.",
   BAD_INPUT: "입력 내용을 확인해 주세요.",
   LEAD_TAKEN: "이미 다른 선생님이 이 보드의 정리 담당을 맡았어요. 잘못된 경우 관리자에게 알려 주세요.",
   NOT_LEAD: "이 보드의 정리 담당만 최종 정리를 쓸 수 있어요.",
@@ -1084,6 +1141,404 @@ function PasswordModal({ token, onClose }) {
 }
 
 // ------------------------------------------------------------------ 앱
+// ------------------------------------------------------------------ 41조 연수 관리 (근무 관리자 전용)
+const T41_FROM = "2027-01-07", T41_TO = "2027-02-28";
+const T41_START = "08:30", T41_END = "16:30";
+const T41_HOLIDAYS = { "2027-02-06": "설 연휴", "2027-02-07": "설날", "2027-02-08": "설 연휴", "2027-02-09": "대체공휴일" };
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+const pad2 = (n) => String(n).padStart(2, "0");
+const ymd = (y, m, d) => `${y}-${pad2(m)}-${pad2(d)}`;
+const dow = (s) => new Date(s + "T00:00:00Z").getUTCDay();
+const addDay = (s) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+const isWorkday = (s) => dow(s) > 0 && dow(s) < 6 && !T41_HOLIDAYS[s];
+const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const dayLabel = (s) => `${Number(s.slice(5, 7))}월 ${Number(s.slice(8))}일 (${WD[dow(s)]})`;
+const hoursOf = (r) => (toMin(r.end) - toMin(r.start)) / 60;
+const fmtH = (h) => (Math.round(h * 10) / 10) + "시간";
+function t41Flags(r) {
+  const f = [];
+  if (!isWorkday(r.day)) f.push(T41_HOLIDAYS[r.day] ? "공휴일" : "주말");
+  if (toMin(r.start) < toMin(T41_START) || toMin(r.end) > toMin(T41_END)) f.push("08:30~16:30 밖");
+  if (r.day < T41_FROM || r.day > T41_TO) f.push("기간 밖");
+  return f;
+}
+
+// 나이스 엑셀(근무상황) → 하루 단위 기록. rows: 2차원 배열
+function parseT41(rows) {
+  const norm = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  const hi = rows.slice(0, 20).findIndex((r) => r.some((c) => /성\s*명|이\s*름/.test(norm(c))));
+  if (hi < 0) return { error: "'성명' 열을 찾지 못했어요. 나이스에서 내려받은 원본 파일인지 확인해 주세요." };
+  const head = rows[hi].map(norm);
+  const find = (re) => head.map((h, i) => (re.test(h) ? i : -1)).filter((i) => i >= 0);
+  const nameCol = find(/성\s*명|이\s*름/)[0];
+  const startCols = find(/시작|부터/), endCols = find(/종료|까지/);
+  const periodCols = find(/기간|일시|일자|날짜/).filter((i) => !startCols.includes(i) && !endCols.includes(i));
+  const textCols = head.map((_, i) => i).filter((i) => i !== nameCol && !startCols.includes(i) && !endCols.includes(i) && !periodCols.includes(i));
+  const memoCols = find(/사유|내용|목적|연수명|장소/);
+  const typeCols = find(/근무상황|종별|구분|종류/);
+  const body = rows.slice(hi + 1).filter((r) => norm(r[nameCol]) && !/성\s*명/.test(norm(r[nameCol])));
+  const rowText = (r) => textCols.map((i) => norm(r[i])).join(" ");
+  // 41조 행만 고르기: '41'이 들어간 행이 있으면 그것만, 없으면 '연수' 행, 그것도 없으면 전부
+  let pick = body.filter((r) => /41\s*조|제\s*41|근무지\s*외/.test(rowText(r)));
+  let rule = "‘41조’ 또는 ‘근무지외’가 들어간 행";
+  if (!pick.length) { pick = body.filter((r) => /연수/.test(rowText(r))); rule = "‘연수’가 들어간 행"; }
+  if (!pick.length) { pick = body; rule = "모든 행"; }
+  const dateRe = /(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/g, timeRe = /(\d{1,2}):(\d{2})/g;
+  const grab = (s) => ({
+    dates: [...s.matchAll(dateRe)].map((m) => ymd(m[1], m[2], m[3])),
+    times: [...s.replace(dateRe, " ").matchAll(timeRe)].map((m) => `${pad2(m[1])}:${m[2]}`),
+  });
+  const out = [], skipped = [];
+  let outside = 0;
+  pick.forEach((r) => {
+    const name = norm(r[nameCol]);
+    const S = grab(startCols.map((i) => norm(r[i])).join(" ")), E = grab(endCols.map((i) => norm(r[i])).join(" "));
+    const P = grab(periodCols.map((i) => norm(r[i])).join(" "));
+    let d1 = S.dates[0] || P.dates[0], d2 = E.dates[0] || P.dates[1] || d1;
+    let t1 = S.times[0] || P.times[0] || T41_START, t2 = E.times[0] || P.times[1] || (S.times.length > 1 ? S.times[1] : null) || T41_END;
+    if (!d1) { skipped.push(name + " (날짜를 못 읽음)"); return; }
+    if (d2 < d1) d2 = d1;
+    const memo = [...new Set([...typeCols, ...memoCols].map((i) => norm(r[i])).filter(Boolean))].join(" · ").slice(0, 200);
+    let n = 0;
+    for (let d = d1; d <= d2 && n < 80; d = addDay(d), n++) {
+      if (d1 !== d2 && !isWorkday(d)) continue;
+      if (d < T41_FROM || d > T41_TO) { outside++; continue; }
+      const st = d === d1 ? t1 : T41_START, en = d === d2 ? t2 : T41_END;
+      if (toMin(en) <= toMin(st)) { skipped.push(`${name} ${d} (시간 확인 필요)`); continue; }
+      out.push({ name, day: d, start: st, end: en, memo });
+    }
+  });
+  return { records: out, skipped, outside, rule, total: body.length, picked: pick.length };
+}
+function parseCsvText(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+let xlsxLoading = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!xlsxLoading) xlsxLoading = new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxLoading = null; no(new Error("엑셀 읽기 도구를 불러오지 못했어요.")); };
+    document.head.appendChild(s);
+  });
+  return xlsxLoading;
+}
+async function readSheetRows(file) {
+  if (/\.csv$/i.test(file.name)) {
+    const buf = await file.arrayBuffer();
+    let text = new TextDecoder("utf-8").decode(buf);
+    if (text.includes("\uFFFD")) text = new TextDecoder("euc-kr").decode(buf);
+    return parseCsvText(text.replace(/^\uFEFF/, ""));
+  }
+  const X = await loadXlsx();
+  const wb = X.read(await file.arrayBuffer(), { type: "array", cellDates: false });
+  let best = [];
+  wb.SheetNames.forEach((n) => {
+    const rows = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: "" });
+    if (rows.length > best.length) best = rows;
+  });
+  return best;
+}
+
+function T41Edit({ rec, names, onSave, onClose }) {
+  const [f, setF] = useState(rec);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const ok = f.name.trim() && f.day && f.start && f.end && toMin(f.end) > toMin(f.start);
+  return (
+    <Modal title={rec.id ? "41조 기록 수정" : "41조 기록 추가"} onClose={onClose}>
+      <label>선생님 이름</label>
+      <input list="t41-names" value={f.name} onChange={set("name")} placeholder="이름" />
+      <datalist id="t41-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
+      <label>날짜</label>
+      <input type="date" value={f.day} min={T41_FROM} max={T41_TO} onChange={set("day")} />
+      <div className="t41-two">
+        <div><label>시작</label><input type="time" step="600" value={f.start} onChange={set("start")} /></div>
+        <div><label>종료</label><input type="time" step="600" value={f.end} onChange={set("end")} /></div>
+      </div>
+      <div className="seg small-seg t41-quick">
+        <button onClick={() => setF({ ...f, start: "08:30", end: "16:30" })}>종일</button>
+        <button onClick={() => setF({ ...f, start: "08:30", end: "12:30" })}>오전</button>
+        <button onClick={() => setF({ ...f, start: "12:30", end: "16:30" })}>오후</button>
+      </div>
+      <label>메모 (선택)</label>
+      <input value={f.memo} onChange={set("memo")} placeholder="예) 신청 변경, 연수 장소 등" />
+      {f.day && t41Flags(f).length > 0 && <div className="t41-warn small">⚠️ {t41Flags(f).join(", ")}</div>}
+      <button className="btn primary full" disabled={!ok} onClick={() => onSave(f)}>저장</button>
+    </Modal>
+  );
+}
+
+function T41Import({ result, fileName, onSave, onClose }) {
+  const [replace, setReplace] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const recs = result.records;
+  const people = new Set(recs.map((r) => r.name)).size;
+  return (
+    <Modal title="엑셀 내용 확인" onClose={onClose}>
+      <p className="small">
+        <b>{fileName}</b>에서 {result.rule} {result.picked}건을 읽어, 평일 기준 <b>{people}명 · {recs.length}일</b>로 나눴어요.
+        {result.outside > 0 && <> 기간(1/7~2/28) 밖 {result.outside}일은 뺐어요.</>}
+      </p>
+      {result.skipped.length > 0 && <div className="t41-warn small">읽지 못한 행 {result.skipped.length}건: {result.skipped.slice(0, 5).join(", ")}{result.skipped.length > 5 ? " …" : ""}</div>}
+      <div className="table-wrap t41-preview">
+        <table><thead><tr><th>이름</th><th>날짜</th><th>시간</th><th>내용</th></tr></thead>
+          <tbody>{recs.slice(0, 60).map((r, i) => (
+            <tr key={i}><td>{r.name}</td><td>{dayLabel(r.day)}</td><td>{r.start}~{r.end}</td><td className="small muted">{r.memo}</td></tr>
+          ))}</tbody></table>
+        {recs.length > 60 && <div className="small muted">… 외 {recs.length - 60}일</div>}
+      </div>
+      <label>저장 방식</label>
+      <div className="seg small-seg">
+        <button className={replace ? "on" : ""} onClick={() => setReplace(true)}>기존 기록 모두 바꾸기</button>
+        <button className={!replace ? "on" : ""} onClick={() => setReplace(false)}>기존 기록에 더하기</button>
+      </div>
+      <p className="small muted">{replace ? "지금 저장된 41조 기록(직접 고친 것 포함)을 모두 지우고 이 파일 내용으로 바꿔요. 나이스 최신 파일을 다시 올릴 때 쓰세요." : "지금 기록은 그대로 두고 이 파일 내용을 더해요. 같은 기록이 두 번 들어갈 수 있어요."}</p>
+      <button className="btn primary full" disabled={!recs.length || busy} onClick={async () => { setBusy(true); await onSave(recs, replace); setBusy(false); }}>
+        {recs.length}일 저장하기
+      </button>
+    </Modal>
+  );
+}
+
+function T41Managers({ token, onErr }) {
+  const [list, setList] = useState(null);
+  const [q, setQ] = useState("");
+  const load = async () => { try { setList(await rpc("t41_managers", { p_token: token })); } catch (e) { onErr(e); } };
+  useEffect(() => { load(); }, []);
+  const toggle = async (t) => {
+    try { await rpc("t41_set_manager", { p_token: token, p_neis_id: t.neis_id, p_on: !t.role }); await load(); } catch (e) { onErr(e); }
+  };
+  if (!list) return <p className="small muted">불러오는 중…</p>;
+  const shown = list.filter((t) => t.role || (q && (t.name.includes(q) || t.neis_id.includes(q.toLowerCase()))));
+  return (
+    <div>
+      <p className="small muted">근무 관리자로 지정한 선생님에게만 이 탭이 보여요. 이 권한 관리는 선생님 계정에만 보여요.</p>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름이나 아이디로 찾아서 추가" />
+      <div className="t41-mgr">
+        {shown.map((t) => (
+          <div key={t.neis_id} className="t41-mgr-row">
+            <span><b>{t.name}</b> <span className="muted small">{t.neis_id}</span></span>
+            {t.role === "owner" ? <span className="badge ok">총괄</span>
+              : <button className={"btn small-btn" + (t.role ? "" : " primary")} onClick={() => toggle(t)}>{t.role ? "권한 해제" : "관리자로 지정"}</button>}
+          </div>
+        ))}
+        {q && !list.some((t) => t.name.includes(q) || t.neis_id.includes(q.toLowerCase())) && <p className="small muted">찾는 선생님이 없어요.</p>}
+      </div>
+    </div>
+  );
+}
+
+function T41({ token, role, onErr, setToast }) {
+  const [recs, setRecs] = useState(null);
+  const [month, setMonth] = useState("2027-01");
+  const [sel, setSel] = useState(null);
+  const [who, setWho] = useState("");
+  const [edit, setEdit] = useState(null);
+  const [imp, setImp] = useState(null);
+  const [view, setView] = useState("cal");
+  const fileRef = React.useRef(null);
+  const load = useCallback(async () => { try { setRecs(await rpc("t41_list", { p_token: token })); } catch (e) { onErr(e); } }, [token, onErr]);
+  useEffect(() => { load(); }, [load]);
+
+  const byDay = useMemo(() => {
+    const m = {};
+    (recs || []).forEach((r) => { (m[r.day] = m[r.day] || []).push(r); });
+    return m;
+  }, [recs]);
+  const names = useMemo(() => [...new Set((recs || []).map((r) => r.name))].sort((a, b) => a.localeCompare(b, "ko")), [recs]);
+  const people = useMemo(() => names.map((n) => {
+    const rs = recs.filter((r) => r.name === n);
+    return { name: n, days: new Set(rs.map((r) => r.day)).size, hours: rs.reduce((s, r) => s + hoursOf(r), 0), recs: rs };
+  }), [names, recs]);
+  const flagged = useMemo(() => (recs || []).filter((r) => t41Flags(r).length), [recs]);
+
+  const onFile = async (e) => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    try {
+      const rows = await readSheetRows(file);
+      const res = parseT41(rows);
+      if (res.error) return setToast(res.error);
+      if (!res.records.length) return setToast("기간(1/7~2/28) 안의 41조 기록을 찾지 못했어요. 파일을 확인해 주세요.");
+      setImp({ res, fileName: file.name });
+    } catch (err) { setToast("파일을 읽지 못했어요: " + err.message); }
+  };
+  const saveImport = async (rows, replace) => {
+    try {
+      const n = await rpc("t41_import", { p_token: token, p_rows: rows, p_replace: replace });
+      setImp(null); setToast(`${n}일 기록을 저장했어요.`); load();
+    } catch (e) { onErr(e); }
+  };
+  const saveEdit = async (f) => {
+    try {
+      await rpc("t41_save", { p_token: token, p_id: f.id || null, p_name: f.name.trim(), p_day: f.day, p_start: f.start, p_end: f.end, p_memo: f.memo || "" });
+      setEdit(null); load();
+    } catch (e) { onErr(e); }
+  };
+  const del = async (r) => {
+    if (!confirm(`${r.name} 선생님 ${dayLabel(r.day)} ${r.start}~${r.end} 기록을 지울까요?`)) return;
+    try { await rpc("t41_delete", { p_token: token, p_id: r.id }); load(); } catch (e) { onErr(e); }
+  };
+  const exportCsv = () => {
+    csvDownload("41조연수_기록.csv", [["이름", "날짜", "요일", "시작", "종료", "시간", "메모", "확인 필요", "출처", "마지막 수정"],
+      ...recs.map((r) => [r.name, r.day, WD[dow(r.day)], r.start, r.end, hoursOf(r), r.memo, t41Flags(r).join(" "), r.source === "excel" ? "엑셀" : "직접 입력", r.updated_by || ""])]);
+  };
+
+  if (!recs) return <div className="loading">불러오는 중…</div>;
+  const [y, m] = month.split("-").map(Number);
+  const first = dow(ymd(y, m, 1)), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: last }, (_, i) => ymd(y, m, i + 1))];
+  while (cells.length % 7) cells.push(null);
+  const selRecs = sel ? (byDay[sel] || []) : [];
+  const ticks = []; for (let t = toMin(T41_START); t <= toMin(T41_END); t += 60) ticks.push(t);
+  const span = toMin(T41_END) - toMin(T41_START);
+  const pos = (t) => Math.max(0, Math.min(100, ((toMin(t) - toMin(T41_START)) / span) * 100));
+  const minStr = (t) => `${pad2(Math.floor(t / 60))}:${pad2(t % 60)}`;
+
+  return (
+    <div className="t41">
+      <div className="intro">
+        <b>41조 연수 관리</b> · 2027. 1. 7. ~ 2. 28. (평일 08:30~16:30)<br />
+        나이스에서 내려받은 41조 연수 엑셀을 올리면 달력에 표시돼요. 날짜를 누르면 시간대별로 누가 41조 연수 중인지 볼 수 있어요.
+        초과근무·출장은 나이스에서 이 시간과 겹치는지 직접 확인해 주세요. 신청이 바뀌면 기록을 바로 고칠 수 있어요.
+      </div>
+      <div className="t41-bar">
+        <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: "none" }} onChange={onFile} />
+        <button className="btn primary" onClick={() => fileRef.current.click()}>📂 나이스 엑셀 올리기</button>
+        <button className="btn" onClick={() => setEdit({ name: "", day: sel || T41_FROM, start: T41_START, end: T41_END, memo: "" })}>+ 직접 추가</button>
+        {recs.length > 0 && <button className="btn" onClick={exportCsv}>내려받기(CSV)</button>}
+        <span className="muted small t41-sum">기록 {recs.length}일 · {names.length}명</span>
+      </div>
+      <div className="group-bar">
+        <div className="seg">
+          <button className={view === "cal" ? "on" : ""} onClick={() => setView("cal")}>달력</button>
+          <button className={view === "people" ? "on" : ""} onClick={() => setView("people")}>선생님별</button>
+          <button className={view === "check" ? "on" : ""} onClick={() => setView("check")}>확인 필요{flagged.length ? ` (${flagged.length})` : ""}</button>
+          {role === "owner" && <button className={view === "mgr" ? "on" : ""} onClick={() => setView("mgr")}>권한 관리</button>}
+        </div>
+      </div>
+
+      {view === "cal" && <>
+        <div className="t41-cal-head">
+          <div className="seg small-seg">
+            <button className={month === "2027-01" ? "on" : ""} onClick={() => setMonth("2027-01")}>2027년 1월</button>
+            <button className={month === "2027-02" ? "on" : ""} onClick={() => setMonth("2027-02")}>2월</button>
+          </div>
+          <select className="mini-select t41-who" value={who} onChange={(e) => setWho(e.target.value)}>
+            <option value="">선생님 전체</option>
+            {names.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+        <div className="t41-cal">
+          {WD.map((w, i) => <div key={w} className={"h" + (i === 0 ? " sun" : "")}>{w}</div>)}
+          {cells.map((d, i) => {
+            if (!d) return <div key={i} className="d out" />;
+            const inRange = d >= T41_FROM && d <= T41_TO;
+            const list = (byDay[d] || []).filter((r) => !who || r.name === who);
+            const cls = ["d", !isWorkday(d) && "we", (dow(d) === 0 || T41_HOLIDAYS[d]) && "sun", !inRange && "off", sel === d && "sel", list.some((r) => t41Flags(r).length) && "flag"].filter(Boolean).join(" ");
+            return (
+              <div key={d} className={cls} onClick={() => inRange && setSel(d)}>
+                <div className="dn">{Number(d.slice(8))}{list.length > 0 && <span className="cnt">{list.length}명</span>}</div>
+                {T41_HOLIDAYS[d] && <div className="tag">{T41_HOLIDAYS[d]}</div>}
+                {list.slice(0, 4).map((r) => (
+                  <span key={r.id} className={"chip" + (r.start === T41_START && r.end === T41_END ? "" : " part")} title={`${r.name} ${r.start}~${r.end}`}>
+                    {r.name}{r.start === T41_START && r.end === T41_END ? "" : ` ${r.start}~${r.end}`}
+                  </span>
+                ))}
+                {list.length > 4 && <span className="more">+{list.length - 4}명</span>}
+              </div>
+            );
+          })}
+        </div>
+        <div className="legend small muted"><span><i className="lg full" />종일(08:30~16:30)</span><span><i className="lg part" />시간 단위</span><span>날짜를 누르면 시간대별로 보여요</span></div>
+
+        {sel && (
+          <div className="t41-day">
+            <div className="t41-day-head">
+              <h3>{dayLabel(sel)} · 41조 연수 {selRecs.length}명</h3>
+              <button className="btn small-btn" onClick={() => setEdit({ name: who || "", day: sel, start: T41_START, end: T41_END, memo: "" })}>+ 이 날 추가</button>
+            </div>
+            {!isWorkday(sel) && <div className="t41-warn small">근무일이 아니에요 ({T41_HOLIDAYS[sel] || "주말"}).</div>}
+            {selRecs.length === 0 ? <p className="muted small">이 날은 41조 연수 기록이 없어요.</p> : (
+              <div className="tl">
+                <div className="tl-row tl-axis"><div className="tl-name" /><div className="tl-track">
+                  {ticks.map((t) => <span key={t} style={{ left: ((t - toMin(T41_START)) / span) * 100 + "%" }}>{minStr(t)}</span>)}
+                </div><div className="tl-tools" /></div>
+                {selRecs.map((r) => (
+                  <div key={r.id} className={"tl-row" + (who && r.name !== who ? " dim" : "")}>
+                    <div className="tl-name"><b>{r.name}</b><div className="small muted">{r.start}~{r.end} · {fmtH(hoursOf(r))}</div></div>
+                    <div className="tl-track">
+                      {ticks.map((t) => <i key={t} className="tick" style={{ left: ((t - toMin(T41_START)) / span) * 100 + "%" }} />)}
+                      <div className={"bar" + (t41Flags(r).length ? " warn" : "")} style={{ left: pos(r.start) + "%", width: Math.max(1, pos(r.end) - pos(r.start)) + "%" }}>{r.memo}</div>
+                    </div>
+                    <div className="tl-tools">
+                      <button className="link" onClick={() => setEdit({ ...r })}>수정</button>
+                      <button className="link danger" onClick={() => del(r)}>삭제</button>
+                    </div>
+                  </div>
+                ))}
+                <div className="tl-hours small muted">
+                  {ticks.slice(0, -1).map((t) => {
+                    const a = t, b = t + 60;
+                    const n = selRecs.filter((r) => toMin(r.start) < b && toMin(r.end) > a).length;
+                    return <span key={t}>{minStr(a)}~{minStr(b)} <b>{n}명</b></span>;
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </>}
+
+      {view === "people" && (
+        <div className="table-wrap">
+          {people.length === 0 ? <p className="muted">아직 기록이 없어요.</p> : (
+            <table><thead><tr><th>이름</th><th>일수</th><th>시간</th><th>날짜</th></tr></thead>
+              <tbody>{people.map((p) => (
+                <tr key={p.name}>
+                  <td><button className="link" onClick={() => { setWho(p.name); setView("cal"); }}><b>{p.name}</b></button></td>
+                  <td>{p.days}일</td><td>{fmtH(p.hours)}</td>
+                  <td className="small">{p.recs.map((r) => `${Number(r.day.slice(5, 7))}/${Number(r.day.slice(8))}${r.start === T41_START && r.end === T41_END ? "" : `(${r.start}~${r.end})`}`).join(", ")}</td>
+                </tr>
+              ))}</tbody></table>
+          )}
+          <p className="small muted">이름을 누르면 달력에서 그 선생님만 볼 수 있어요.</p>
+        </div>
+      )}
+
+      {view === "check" && (
+        <div className="table-wrap">
+          <p className="small muted">주말·공휴일이거나, 08:30~16:30을 벗어난 기록이에요. 나이스 신청 내용을 확인해 고쳐 주세요.</p>
+          {flagged.length === 0 ? <p className="muted">확인할 기록이 없어요.</p> : (
+            <table><thead><tr><th>이름</th><th>날짜</th><th>시간</th><th>내용</th><th></th></tr></thead>
+              <tbody>{flagged.map((r) => (
+                <tr key={r.id}><td>{r.name}</td><td>{dayLabel(r.day)}</td><td>{r.start}~{r.end}</td>
+                  <td><span className="badge warn">{t41Flags(r).join(", ")}</span></td>
+                  <td><button className="link" onClick={() => setEdit({ ...r })}>수정</button> <button className="link danger" onClick={() => del(r)}>삭제</button></td></tr>
+              ))}</tbody></table>
+          )}
+        </div>
+      )}
+
+      {view === "mgr" && role === "owner" && <T41Managers token={token} onErr={onErr} />}
+
+      {edit && <T41Edit rec={edit} names={names} onSave={saveEdit} onClose={() => setEdit(null)} />}
+      {imp && <T41Import result={imp.res} fileName={imp.fileName} onSave={saveImport} onClose={() => setImp(null)} />}
+    </div>
+  );
+}
+
 function App() {
   const [token, setToken] = useState(store.get());
   const [me, setMe] = useState(null);
@@ -1094,10 +1549,11 @@ function App() {
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [menu, setMenu] = useState(false);
+  const [attend, setAttend] = useState(null);
 
   const logout = useCallback(async (silent) => {
     if (token && !silent) { try { await rpc("logout", { p_token: token }); } catch (e) {} }
-    store.set(null); setToken(null); setMe(null); setPosts([]);
+    store.set(null); setToken(null); setMe(null); setPosts([]); setAttend(null);
   }, [token]);
 
   const handleErr = useCallback((e) => {
@@ -1107,6 +1563,7 @@ function App() {
 
   const loadMe = useCallback(async () => {
     try { setMe(await rpc("get_me", { p_token: token })); } catch (e) { handleErr(e); }
+    try { setAttend(await rpc("attend_me", { p_token: token })); } catch (e) { setAttend(null); }
   }, [token, handleErr]);
   const loadBoard = useCallback(async () => {
     try {
@@ -1167,6 +1624,7 @@ function App() {
         <button className={tab === "reflect" ? "on" : ""} onClick={() => setTab("reflect")}>① 2026 돌아보기</button>
         <button className={tab === "topics" ? "on" : ""} onClick={() => setTab("topics")}>② 2027 논의 주제 선정</button>
         <button className={tab === "decisions" ? "on" : ""} onClick={() => setTab("decisions")}>③ 2027 운영 결정</button>
+        {attend && <button className={tab === "t41" ? "on" : ""} onClick={() => setTab("t41")}>④ 41조 연수 관리</button>}
         {me.is_admin && <button className={tab === "admin" ? "on" : ""} onClick={() => setTab("admin")}>관리</button>}
       </nav>
 
@@ -1174,6 +1632,7 @@ function App() {
         {tab === "reflect" && <Reflect me={me} groups={groups} open={open} act={act} openProfile={() => setModal("profile")} />}
         {tab === "topics" && <Topics me={me} posts={posts} open={open} act={act} />}
         {tab === "decisions" && <Decisions me={me} posts={posts} decisions={decisions} act={act} />}
+        {tab === "t41" && attend && <T41 token={token} role={attend} onErr={handleErr} setToast={setToast} />}
         {tab === "admin" && me.is_admin && <Admin token={token} me={me} posts={posts} groups={groups} act={act} reloadMe={loadMe} />}
       </main>
 

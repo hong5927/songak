@@ -1,0 +1,420 @@
+-- =====================================================================
+-- 송악고 2027 교육과정 함께 만들기 · 사전 돌아보기 보드
+-- Supabase 새 프로젝트 > SQL Editor 에 전체를 붙여넣고 Run 하세요.
+-- (한 번만 실행. 다시 실행하려면 맨 아래 '초기화' 부분 참고)
+-- =====================================================================
+
+create extension if not exists pgcrypto with schema extensions;
+
+-- ---------- 테이블 ----------
+create table if not exists public.teachers (
+  neis_id        text primary key,
+  name           text not null,
+  is_admin       boolean not null default false,
+  pw_hash        text,
+  subject        text,
+  dept           text,
+  grade          text,
+  registered_at  timestamptz,
+  last_login_at  timestamptz
+);
+
+-- 명단에 대문자·공백이 섞여 들어와도 소문자로 맞춰 저장
+create or replace function public._normalize_neis_id()
+returns trigger language plpgsql as $$
+begin
+  new.neis_id := lower(btrim(new.neis_id));
+  return new;
+end $$;
+drop trigger if exists trg_normalize_neis_id on public.teachers;
+create trigger trg_normalize_neis_id before insert or update of neis_id on public.teachers
+  for each row execute function public._normalize_neis_id();
+
+create table if not exists public.sessions (
+  token      uuid primary key default gen_random_uuid(),
+  neis_id    text not null references public.teachers(neis_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '30 days'
+);
+
+create table if not exists public.settings (
+  id       int primary key default 1 check (id = 1),
+  open_at  timestamptz not null,
+  close_at timestamptz not null
+);
+insert into public.settings (id, open_at, close_at)
+values (1, '2026-12-28 00:00:00+09', '2026-12-31 23:59:59+09')
+on conflict (id) do nothing;
+
+create table if not exists public.posts (
+  id           bigint generated always as identity primary key,
+  kind         text not null check (kind in ('reflection','topic')),
+  group_type   text check (group_type in ('subject','dept','grade')),
+  group_name   text,
+  col          text check (col in ('good','bad')),
+  area         text check (area in ('student','teacher','parent')),
+  content      text not null check (char_length(btrim(content)) between 1 and 1000),
+  is_anonymous boolean not null default true,
+  author_id    text not null references public.teachers(neis_id) on delete cascade,
+  hidden       boolean not null default false,
+  created_at   timestamptz not null default now(),
+  check (
+    (kind = 'reflection' and group_type is not null and group_name is not null and col is not null and area is null)
+    or
+    (kind = 'topic' and area is not null and group_type is null and group_name is null and col is null)
+  )
+);
+
+create table if not exists public.comments (
+  id           bigint generated always as identity primary key,
+  post_id      bigint not null references public.posts(id) on delete cascade,
+  content      text not null check (char_length(btrim(content)) between 1 and 500),
+  is_anonymous boolean not null default true,
+  author_id    text not null references public.teachers(neis_id) on delete cascade,
+  hidden       boolean not null default false,
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists public.likes (
+  post_id    bigint not null references public.posts(id) on delete cascade,
+  user_id    text not null references public.teachers(neis_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+
+-- 테이블은 화면에서 직접 읽거나 쓸 수 없게 막고, 아래 함수(RPC)로만 다룹니다.
+-- 그래서 익명 글의 작성자가 화면이나 개발자 도구로도 드러나지 않습니다.
+alter table public.teachers enable row level security;
+alter table public.sessions enable row level security;
+alter table public.settings enable row level security;
+alter table public.posts    enable row level security;
+alter table public.comments enable row level security;
+alter table public.likes    enable row level security;
+revoke all on public.teachers, public.sessions, public.settings,
+              public.posts, public.comments, public.likes
+  from anon, authenticated;
+
+-- ---------- 내부 도우미 ----------
+create or replace function public._me(p_token uuid)
+returns public.teachers
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers;
+begin
+  select te.* into t
+    from public.sessions s join public.teachers te on te.neis_id = s.neis_id
+   where s.token = p_token and s.expires_at > now();
+  if not found then raise exception 'SESSION_EXPIRED'; end if;
+  return t;
+end $$;
+
+create or replace function public._check_open(t public.teachers)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare s public.settings;
+begin
+  if t.is_admin then return; end if;
+  select * into s from public.settings where id = 1;
+  if now() < s.open_at or now() > s.close_at then raise exception 'CLOSED'; end if;
+end $$;
+
+create or replace function public._check_admin(t public.teachers)
+returns void
+language plpgsql as $$
+begin
+  if not t.is_admin then raise exception 'NOT_ADMIN'; end if;
+end $$;
+
+create or replace function public._new_session(p_neis_id text)
+returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare tok uuid;
+begin
+  delete from public.sessions where neis_id = p_neis_id and expires_at < now();
+  insert into public.sessions (neis_id) values (p_neis_id) returning token into tok;
+  update public.teachers set last_login_at = now() where neis_id = p_neis_id;
+  return json_build_object('token', tok);
+end $$;
+
+-- ---------- 로그인 ----------
+create or replace function public.check_teacher(p_neis_id text)
+returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers;
+begin
+  select * into t from public.teachers where neis_id = lower(btrim(p_neis_id));
+  if not found then return json_build_object('exists', false); end if;
+  return json_build_object('exists', true, 'registered', t.pw_hash is not null, 'name', t.name);
+end $$;
+
+create or replace function public.register(p_neis_id text, p_password text)
+returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers; v_id text := lower(btrim(p_neis_id));
+begin
+  select * into t from public.teachers where neis_id = v_id for update;
+  if not found then raise exception 'NOT_IN_ROSTER'; end if;
+  if t.pw_hash is not null then raise exception 'ALREADY_REGISTERED'; end if;
+  if char_length(coalesce(p_password, '')) < 6 then raise exception 'PW_TOO_SHORT'; end if;
+  update public.teachers
+     set pw_hash = extensions.crypt(p_password, extensions.gen_salt('bf')),
+         registered_at = now()
+   where neis_id = v_id;
+  return public._new_session(v_id);
+end $$;
+
+create or replace function public.login(p_neis_id text, p_password text)
+returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers; v_id text := lower(btrim(p_neis_id));
+begin
+  select * into t from public.teachers where neis_id = v_id;
+  if not found or t.pw_hash is null
+     or t.pw_hash <> extensions.crypt(coalesce(p_password, ''), t.pw_hash) then
+    raise exception 'BAD_LOGIN';
+  end if;
+  return public._new_session(v_id);
+end $$;
+
+create or replace function public.logout(p_token uuid)
+returns void
+language sql security definer set search_path = public, extensions as $$
+  delete from public.sessions where token = p_token;
+$$;
+
+create or replace function public.change_password(p_token uuid, p_old text, p_new text)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  if t.pw_hash <> extensions.crypt(coalesce(p_old, ''), t.pw_hash) then raise exception 'BAD_LOGIN'; end if;
+  if char_length(coalesce(p_new, '')) < 6 then raise exception 'PW_TOO_SHORT'; end if;
+  update public.teachers set pw_hash = extensions.crypt(p_new, extensions.gen_salt('bf'))
+   where neis_id = t.neis_id;
+end $$;
+
+-- ---------- 내 정보 · 소속 ----------
+create or replace function public.get_me(p_token uuid)
+returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token); s public.settings;
+begin
+  select * into s from public.settings where id = 1;
+  return json_build_object(
+    'neis_id', t.neis_id, 'name', t.name, 'is_admin', t.is_admin,
+    'subject', t.subject, 'dept', t.dept, 'grade', t.grade,
+    'open_at', s.open_at, 'close_at', s.close_at, 'now', now());
+end $$;
+
+create or replace function public.set_profile(p_token uuid, p_subject text, p_dept text, p_grade text)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  update public.teachers
+     set subject = nullif(btrim(p_subject), ''),
+         dept    = nullif(btrim(p_dept), ''),
+         grade   = nullif(btrim(p_grade), '')
+   where neis_id = t.neis_id;
+end $$;
+
+-- ---------- 보드 읽기 (익명 글은 작성자 이름을 지우고 보냄) ----------
+create or replace function public.list_board(p_token uuid)
+returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token); result json;
+begin
+  select coalesce(json_agg(row_to_json(x) order by x.created_at), '[]'::json) into result
+  from (
+    select p.id, p.kind, p.group_type, p.group_name, p.col, p.area, p.content,
+           p.is_anonymous,
+           case when p.is_anonymous then null else te.name end as author_name,
+           (p.author_id = t.neis_id) as is_mine,
+           p.hidden, p.created_at,
+           (select count(*) from public.likes l where l.post_id = p.id) as like_count,
+           exists (select 1 from public.likes l where l.post_id = p.id and l.user_id = t.neis_id) as liked,
+           coalesce((
+             select json_agg(json_build_object(
+                      'id', c.id, 'content', c.content, 'is_anonymous', c.is_anonymous,
+                      'author_name', case when c.is_anonymous then null else ct.name end,
+                      'is_mine', c.author_id = t.neis_id,
+                      'hidden', c.hidden, 'created_at', c.created_at)
+                    order by c.created_at)
+               from public.comments c join public.teachers ct on ct.neis_id = c.author_id
+              where c.post_id = p.id and (not c.hidden or t.is_admin)
+           ), '[]'::json) as comments
+      from public.posts p join public.teachers te on te.neis_id = p.author_id
+     where not p.hidden or t.is_admin
+  ) x;
+  return result;
+end $$;
+
+-- ---------- 쓰기 ----------
+create or replace function public.add_post(
+  p_token uuid, p_kind text, p_group_type text, p_group_name text,
+  p_col text, p_area text, p_content text, p_anonymous boolean)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token); mine text;
+begin
+  perform public._check_open(t);
+  if p_kind = 'reflection' then
+    mine := case p_group_type when 'subject' then t.subject when 'dept' then t.dept when 'grade' then t.grade end;
+    if not t.is_admin and (mine is null or mine <> p_group_name) then
+      raise exception 'NOT_MY_GROUP';
+    end if;
+    insert into public.posts (kind, group_type, group_name, col, content, is_anonymous, author_id)
+    values ('reflection', p_group_type, p_group_name, p_col, btrim(p_content), coalesce(p_anonymous, true), t.neis_id);
+  elsif p_kind = 'topic' then
+    insert into public.posts (kind, area, content, is_anonymous, author_id)
+    values ('topic', p_area, btrim(p_content), coalesce(p_anonymous, true), t.neis_id);
+  else
+    raise exception 'BAD_INPUT';
+  end if;
+end $$;
+
+create or replace function public.update_post(p_token uuid, p_post_id bigint, p_content text, p_anonymous boolean)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  perform public._check_open(t);
+  update public.posts set content = btrim(p_content), is_anonymous = coalesce(p_anonymous, is_anonymous)
+   where id = p_post_id and author_id = t.neis_id;
+  if not found then raise exception 'NOT_ALLOWED'; end if;
+end $$;
+
+create or replace function public.delete_post(p_token uuid, p_post_id bigint)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  delete from public.posts where id = p_post_id and (author_id = t.neis_id or t.is_admin);
+  if not found then raise exception 'NOT_ALLOWED'; end if;
+end $$;
+
+-- 공감: '논의 주제'에만, 영역(학생/교사/학부모·지역)마다 1인 3개까지
+create or replace function public.toggle_like(p_token uuid, p_post_id bigint)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token); p public.posts; n int;
+begin
+  perform public._check_open(t);
+  select * into p from public.posts where id = p_post_id and kind = 'topic' and not hidden;
+  if not found then raise exception 'NOT_ALLOWED'; end if;
+  perform pg_advisory_xact_lock(hashtext(t.neis_id));
+  if exists (select 1 from public.likes where post_id = p_post_id and user_id = t.neis_id) then
+    delete from public.likes where post_id = p_post_id and user_id = t.neis_id;
+  else
+    select count(*) into n from public.likes l join public.posts pp on pp.id = l.post_id
+     where l.user_id = t.neis_id and pp.area = p.area and not pp.hidden;
+    if n >= 3 then raise exception 'LIKE_LIMIT'; end if;
+    insert into public.likes (post_id, user_id) values (p_post_id, t.neis_id);
+  end if;
+end $$;
+
+create or replace function public.add_comment(p_token uuid, p_post_id bigint, p_content text, p_anonymous boolean)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  perform public._check_open(t);
+  if not exists (select 1 from public.posts where id = p_post_id and kind = 'topic' and not hidden) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  insert into public.comments (post_id, content, is_anonymous, author_id)
+  values (p_post_id, btrim(p_content), coalesce(p_anonymous, true), t.neis_id);
+end $$;
+
+create or replace function public.delete_comment(p_token uuid, p_comment_id bigint)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  delete from public.comments where id = p_comment_id and (author_id = t.neis_id or t.is_admin);
+  if not found then raise exception 'NOT_ALLOWED'; end if;
+end $$;
+
+-- ---------- 관리자 ----------
+create or replace function public.admin_status(p_token uuid)
+returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token); result json;
+begin
+  perform public._check_admin(t);
+  -- 개인별로는 '참여 여부'만 보여 줍니다(어떤 글을 썼는지는 관리자도 알 수 없음).
+  select coalesce(json_agg(json_build_object(
+           'neis_id', te.neis_id, 'name', te.name, 'is_admin', te.is_admin,
+           'registered', te.pw_hash is not null,
+           'subject', te.subject, 'dept', te.dept, 'grade', te.grade,
+           'participated',
+             exists (select 1 from public.posts p where p.author_id = te.neis_id)
+             or exists (select 1 from public.comments c where c.author_id = te.neis_id)
+             or exists (select 1 from public.likes l where l.user_id = te.neis_id)
+         ) order by te.name), '[]'::json)
+    into result from public.teachers te;
+  return result;
+end $$;
+
+create or replace function public.admin_set_hidden(p_token uuid, p_type text, p_id bigint, p_hidden boolean)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  perform public._check_admin(t);
+  if p_type = 'post' then update public.posts set hidden = p_hidden where id = p_id;
+  elsif p_type = 'comment' then update public.comments set hidden = p_hidden where id = p_id;
+  else raise exception 'BAD_INPUT'; end if;
+end $$;
+
+create or replace function public.admin_set_period(p_token uuid, p_open timestamptz, p_close timestamptz)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  perform public._check_admin(t);
+  if p_close <= p_open then raise exception 'BAD_INPUT'; end if;
+  update public.settings set open_at = p_open, close_at = p_close where id = 1;
+end $$;
+
+create or replace function public.admin_reset_password(p_token uuid, p_neis_id text)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t public.teachers := public._me(p_token);
+begin
+  perform public._check_admin(t);
+  update public.teachers set pw_hash = null, registered_at = null where neis_id = p_neis_id;
+  delete from public.sessions where neis_id = p_neis_id;
+end $$;
+
+-- ---------- 실행 권한 ----------
+revoke execute on all functions in schema public from public, anon, authenticated;
+grant execute on function
+  public.check_teacher(text), public.register(text, text), public.login(text, text),
+  public.logout(uuid), public.change_password(uuid, text, text),
+  public.get_me(uuid), public.set_profile(uuid, text, text, text),
+  public.list_board(uuid),
+  public.add_post(uuid, text, text, text, text, text, text, boolean),
+  public.update_post(uuid, bigint, text, boolean),
+  public.delete_post(uuid, bigint), public.toggle_like(uuid, bigint),
+  public.add_comment(uuid, bigint, text, boolean), public.delete_comment(uuid, bigint),
+  public.admin_status(uuid), public.admin_set_hidden(uuid, text, bigint, boolean),
+  public.admin_set_period(uuid, timestamptz, timestamptz),
+  public.admin_reset_password(uuid, text)
+to anon, authenticated;
+
+-- =====================================================================
+-- 교직원 명단 입력 (예시를 지우고 실제 명단으로 바꿔서 실행)
+--   neis_id : 나이스 아이디(소문자로 저장됨), name : 이름
+--   관리자로 쓸 계정은 is_admin 을 true 로
+-- =====================================================================
+-- insert into public.teachers (neis_id, name, is_admin) values
+--   ('hong123', '홍길동', true),
+--   ('kim456',  '김철수', false);
+--
+-- 엑셀 명단이 있으면: Supabase > Table Editor > teachers > Insert > Import data from CSV
+-- (CSV 머리글: neis_id,name,is_admin)
+--
+-- =====================================================================
+-- 초기화가 필요할 때 (모든 글·댓글·공감 삭제, 명단은 유지)
+--   truncate public.likes, public.comments, public.posts restart identity;
+-- =====================================================================

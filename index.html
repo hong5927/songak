@@ -347,7 +347,7 @@ function Reflect({ me, posts, groups, open, act, openProfile }) {
   return (
     <div>
       <div className="intro">
-        <b>맡은 일을 중심으로 2026학년도를 돌아봐 주세요.</b> 교과·부서·학년별로 잘된 점과 아쉬운 점을 남기면, 2월 17일 부서·학년·교과 협의 자료로 써요.
+        <b>맡은 일을 중심으로 2026학년도를 돌아봐 주세요.</b> 교과·부서·학년별로 잘된 점과 아쉬운 점을 남기면, 정리 담당이 모아서 정리하고 2027 논의 주제로 이어 가요.
       </div>
       <div className="seg">
         {Object.entries(GROUPS).map(([k, g]) => (
@@ -381,7 +381,7 @@ function Reflect({ me, posts, groups, open, act, openProfile }) {
           </div>
         ))}
       </div>
-      <SummaryPanel key={gtype + current} gtype={gtype} current={current} summary={summary} lead={lead} canEdit={canSummarize} act={act} />
+      <SummaryPanel key={gtype + current} gtype={gtype} current={current} summary={summary} lead={lead} canEdit={canSummarize} open={open} act={act} />
     </div>
   );
 }
@@ -406,7 +406,7 @@ function LeadBar({ gtype, current, myGroup, lead, isLead, act, onExport }) {
   );
 }
 
-function SummaryPanel({ gtype, current, summary, lead, canEdit, act }) {
+function SummaryPanel({ gtype, current, summary, lead, canEdit, open, act }) {
   const [editing, setEditing] = useState(false);
   const [good, setGood] = useState(summary ? summary.good : "");
   const [bad, setBad] = useState(summary ? summary.bad : "");
@@ -424,16 +424,16 @@ function SummaryPanel({ gtype, current, summary, lead, canEdit, act }) {
       <div className="summary-head">
         <b>✅ {current} 최종 정리</b>
         {summary && summary.updated_at && <span className="small muted">{summary.updated_by_name} · {fmt(summary.updated_at)}</span>}
-        {canEdit && !editing && <button className="btn small-btn primary" onClick={() => setEditing(true)}>{empty ? "정리 쓰기" : "고치기"}</button>}
+        {canEdit && open && !editing && <button className="btn small-btn primary" onClick={() => setEditing(true)}>{empty ? "정리 쓰기" : "고치기"}</button>}
       </div>
       {editing ? (
         <div className="summary-grid">
           <div><label>잘된 점 정리</label><textarea rows={6} value={good} onChange={(e) => setGood(e.target.value)} placeholder="위 의견을 묶어서 정리해 주세요" /></div>
-          <div><label>아쉬운 점 · 2027 개선 방향</label><textarea rows={6} value={bad} onChange={(e) => setBad(e.target.value)} placeholder="2월 17일 협의에서 다룰 개선 방향" /></div>
+          <div><label>아쉬운 점 · 2027 개선 방향</label><textarea rows={6} value={bad} onChange={(e) => setBad(e.target.value)} placeholder="2027년에 이어 갈 개선 방향" /></div>
           <div className="summary-btns"><button className="btn" onClick={() => setEditing(false)}>취소</button><button className="btn primary" onClick={save}>저장</button></div>
         </div>
       ) : empty ? (
-        <p className="small muted">아직 정리 내용이 없어요. 의견이 모이면 '정리 쓰기'를 눌러 정리해 주세요. 마감 뒤에도 고칠 수 있어요.</p>
+        <p className="small muted">아직 정리 내용이 없어요. 의견이 모이면 '정리 쓰기'를 눌러 정리해 주세요. 정리도 작성 기간 마감 때까지 해 주세요.</p>
       ) : (
         <div className="summary-grid">
           <div><div className="sum-label good">잘된 점 정리</div><div className="card-text">{summary.good || "—"}</div></div>

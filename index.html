@@ -151,9 +151,12 @@ const GROUPS = {
   grade: { label: "학년", lead: "기획", list: ["1학년 담임", "2학년 담임", "3학년 담임", "해당 없음"] },
 };
 const AREAS = {
-  student: { label: "학생 영역", hint: "학생 지도, 등·하교 지도, 자율학습(주말) 등" },
-  teacher: { label: "교사 영역", hint: "직원회의, 근태, 연수, 전문적 학습공동체, 각종 위원회 등" },
-  parent: { label: "학부모·지역 영역", hint: "학부모 설명회, 학부모회, 학부모 연수, 상담, 민원 응대 등" },
+  student: { label: "학생 영역", hint: "학생 지도, 등·하교 지도, 자율학습(주말) 등",
+    example: "예) 주말 자율학습 운영 방식\n→ 참여 학생은 줄었는데 감독 부담은 그대로예요. 신청제나 격주 운영처럼 방식을 함께 정했으면 해요." },
+  teacher: { label: "교사 영역", hint: "직원회의, 근태, 연수, 전문적 학습공동체, 각종 위원회 등",
+    example: "예) 직원회의 운영 방식\n→ 전달 사항이 많아 협의할 시간이 부족해요. 전달은 메신저로 하고, 회의는 협의 중심으로 바꿨으면 해요." },
+  parent: { label: "학부모·지역 영역", hint: "학부모 설명회, 학부모회, 학부모 연수, 상담, 민원 응대 등",
+    example: "예) 학부모 상담 주간 운영\n→ 평일 낮이라 참여하기 어려운 보호자가 많아요. 저녁 상담이나 온라인 상담도 함께 열었으면 해요." },
 };
 const LIKE_LIMIT = 3;
 // ==================================================================================
@@ -296,7 +299,7 @@ function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true
   };
   return (
     <form className={"composer" + (compact ? " compact" : "")} onSubmit={go}>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} rows={compact ? 2 : 3} maxLength={compact ? 500 : 1000} disabled={disabled} />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} rows={compact ? 2 : 4} maxLength={compact ? 500 : 1000} disabled={disabled} />
       <div className="composer-row">
         {namedOnly ? <span className="small muted">✍️ 이름과 함께 올라가요</span> : (
           <div className="seg small-seg">
@@ -502,7 +505,7 @@ function Topics({ me, posts, open, act }) {
           <button key={k} className={area === k ? "on" : ""} onClick={() => setArea(k)}>{a.label}</button>
         ))}
       </div>
-      <p className="small muted">예: {AREAS[area].hint}</p>
+      <p className="small muted">이런 주제를 다뤄요: {AREAS[area].hint}</p>
       <div className="topic-bar">
         <span className="likes-left">남은 공감 {Math.max(likesLeft, 0)}개 / {LIKE_LIMIT}개</span>
         <div className="seg small-seg">
@@ -510,7 +513,7 @@ function Topics({ me, posts, open, act }) {
           <button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>최신순</button>
         </div>
       </div>
-      {open && <Composer key={area} placeholder={`${AREAS[area].label}에서 2027년에 논의하고 싶은 주제와 이유`} onSubmit={(t, a) => act("add_post", { p_kind: "topic", p_group_type: null, p_group_name: null, p_col: null, p_area: area, p_content: t, p_anonymous: a })} />}
+      {open && <Composer key={area} placeholder={`2027년에 논의하고 싶은 주제와 이유를 적어 주세요.\n\n${AREAS[area].example}`} onSubmit={(t, a) => act("add_post", { p_kind: "topic", p_group_type: null, p_group_name: null, p_col: null, p_area: area, p_content: t, p_anonymous: a })} />}
       <div className="topic-list">
         {sorted.map((p) => <TopicCard key={p.id} p={p} me={me} open={open} act={act} likesLeft={likesLeft} />)}
         {sorted.length === 0 && <div className="empty">아직 올라온 주제가 없어요</div>}

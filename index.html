@@ -145,8 +145,29 @@ th{font-size:12px;color:var(--muted)}
 .sum-table input,.sum-table textarea{padding:6px 8px;font-size:14px}
 .sum-table th:nth-child(1){width:40px}
 .grade-hint{margin:6px 0 0}
+.dec-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.dec-toolbar .spacer{flex:1}
+.dec-form{background:#fff;border:2px solid var(--pri-soft);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.dec-grid{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.dec-grid.three{grid-template-columns:1fr 1fr auto;align-items:end}
+.dec-area{margin-bottom:20px}
+.dec-area h3{font-size:17px;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.dec-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px;break-inside:avoid}
+.dec-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.dec-title{font-size:16px}
+.dec-label{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.dec-plan{background:var(--pri-soft);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.dec-disc{padding:4px 2px}
+.empty.big{padding:40px 10px;font-size:14px;line-height:1.8;background:#fff;border-radius:12px;border:1px dashed var(--line)}
+@media print{
+  header,.period-banner,.tabs,.no-print,.toast{display:none !important}
+  body{background:#fff}
+  .app{max-width:none;padding:0}
+  .intro{border:none;padding:0 0 10px}
+}
 .mini-select{padding:4px 8px;font-size:13px;width:auto;max-width:180px}
 @media (max-width:720px){
+  .dec-grid,.dec-grid.three{grid-template-columns:1fr}
   .entry-grid{grid-template-columns:1fr}
   .entry-list{grid-template-columns:1fr}
   .summary-grid{grid-template-columns:1fr}
@@ -678,6 +699,112 @@ function Topics({ me, posts, open, act }) {
   );
 }
 
+// ------------------------------------------------------------------ 2027 운영 결정 탭
+const EMPTY_DEC = { id: null, area: "student", topic_post_id: null, title: "", discussion: "", plan: "", owner: "", timing: "", status: "확정" };
+
+function DecisionForm({ init, posts, onSave, onCancel }) {
+  const [v, setV] = useState({ ...EMPTY_DEC, ...init });
+  const topics = posts.filter((p) => p.kind === "topic" && p.area === v.area && !p.hidden).sort((a, b) => b.like_count - a.like_count);
+  const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
+  const pickTopic = (e) => {
+    const id = e.target.value ? Number(e.target.value) : null;
+    const p = topics.find((x) => x.id === id);
+    setV({ ...v, topic_post_id: id, title: v.title || (p ? p.content.split("\n")[0].slice(0, 100) : "") });
+  };
+  const save = async () => {
+    if (!v.title.trim()) { alert("주제를 적어 주세요."); return; }
+    if (await onSave(v)) onCancel();
+  };
+  return (
+    <div className="dec-form">
+      <div className="dec-grid">
+        <div><label>영역</label>
+          <select value={v.area} onChange={(e) => setV({ ...v, area: e.target.value, topic_post_id: null })}>
+            {Object.entries(AREAS).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
+          </select>
+        </div>
+        <div><label>관련 논의 주제 (선택)</label>
+          <select value={v.topic_post_id || ""} onChange={pickTopic}>
+            <option value="">— 연결하지 않음 —</option>
+            {topics.map((p) => <option key={p.id} value={p.id}>♥{p.like_count} · {p.content.slice(0, 50)}</option>)}
+          </select>
+        </div>
+      </div>
+      <label>주제</label><input value={v.title} maxLength={200} onChange={set("title")} placeholder="예) 직원회의 운영 방식" />
+      <label>회의에서 나온 내용</label><textarea rows={3} value={v.discussion} onChange={set("discussion")} placeholder="2월 16일 토의에서 나온 주요 의견" />
+      <label>2027 운영 방안</label><textarea rows={3} value={v.plan} onChange={set("plan")} placeholder="2027학년도에 이렇게 운영해요" />
+      <div className="dec-grid three">
+        <div><label>담당</label><input value={v.owner} onChange={set("owner")} placeholder="예) 교무운영부" /></div>
+        <div><label>시행 시기</label><input value={v.timing} onChange={set("timing")} placeholder="예) 3월부터" /></div>
+        <div><label>상태</label>
+          <div className="seg small-seg">{["확정", "추가 논의"].map((s) => <button type="button" key={s} className={v.status === s ? "on" : ""} onClick={() => setV({ ...v, status: s })}>{s}</button>)}</div>
+        </div>
+      </div>
+      <div className="summary-btns"><button className="btn" onClick={onCancel}>취소</button><button className="btn primary" onClick={save}>저장</button></div>
+    </div>
+  );
+}
+
+function Decisions({ me, posts, decisions, act }) {
+  const [editing, setEditing] = useState(null); // null | "new" | id
+  const save = (v) => act("admin_save_decision", { p_id: v.id, p_area: v.area, p_topic_post_id: v.topic_post_id, p_title: v.title, p_discussion: v.discussion, p_plan: v.plan, p_owner: v.owner, p_timing: v.timing, p_status: v.status });
+  const exportCsv = () => {
+    const out = [["영역", "주제", "회의에서 나온 내용", "2027 운영 방안", "담당", "시행 시기", "상태"]];
+    decisions.forEach((d) => out.push([AREAS[d.area].label, d.title, d.discussion, d.plan, d.owner, d.timing, d.status]));
+    csvDownload("2027_운영결정.csv", out);
+  };
+  const total = decisions.length, fixed = decisions.filter((d) => d.status === "확정").length;
+  return (
+    <div className="decisions">
+      <div className="intro">
+        <b>2027학년도에 이렇게 운영해요.</b> 교육과정 함께 만들기 주간(2월 16일) 공통 과제 토의 결과를 영역별로 정리한 페이지예요.
+        {total > 0 && <> 지금까지 <b>{total}개</b> 주제 중 <b>{fixed}개</b>가 확정됐어요.</>}
+      </div>
+      <div className="dec-toolbar no-print">
+        {me.is_admin && editing !== "new" && <button className="btn primary" onClick={() => setEditing("new")}>+ 결정 추가</button>}
+        <span className="spacer" />
+        {total > 0 && <button className="btn" onClick={() => window.print()}>인쇄</button>}
+        {total > 0 && <button className="btn" onClick={exportCsv}>내려받기(CSV)</button>}
+      </div>
+      {editing === "new" && <DecisionForm init={EMPTY_DEC} posts={posts} onSave={save} onCancel={() => setEditing(null)} />}
+      {total === 0 && editing !== "new" && (
+        <div className="empty big">아직 정리된 내용이 없어요.<br />2월 16일 공통 과제 토의가 끝나면 이곳에 2027학년도 운영 방안이 정리돼요.</div>
+      )}
+      {Object.entries(AREAS).map(([k, a]) => {
+        const list = decisions.filter((d) => d.area === k);
+        if (!list.length) return null;
+        return (
+          <section key={k} className="dec-area">
+            <h3>{a.label} <span className="count-pill">{list.length}</span></h3>
+            {list.map((d) => editing === d.id ? (
+              <DecisionForm key={d.id} init={d} posts={posts} onSave={save} onCancel={() => setEditing(null)} />
+            ) : (
+              <article key={d.id} className="dec-card">
+                <div className="dec-head">
+                  <span className={"badge " + (d.status === "확정" ? "ok" : "warn")}>{d.status}</span>
+                  <b className="dec-title">{d.title}</b>
+                  {me.is_admin && <span className="tools no-print">
+                    <button className="link" onClick={() => setEditing(d.id)}>고치기</button>
+                    <button className="link danger" onClick={() => { if (confirm("이 결정을 삭제할까요?")) act("admin_delete_decision", { p_id: d.id }); }}>삭제</button>
+                  </span>}
+                </div>
+                <div className="dec-plan"><div className="dec-label">2027 운영 방안</div><div className="card-text">{d.plan || "—"}</div></div>
+                {d.discussion && <div className="dec-disc"><div className="dec-label">회의에서 나온 내용</div><div className="card-text small">{d.discussion}</div></div>}
+                <div className="card-meta">
+                  {d.owner && <span>담당 <b>{d.owner}</b></span>}
+                  {d.timing && <span>시기 <b>{d.timing}</b></span>}
+                  {d.topic_content && <span className="muted">관련 주제 ♥{d.topic_likes}</span>}
+                  <span className="muted no-print">{d.updated_by_name} · {fmtDay(d.updated_at)}</span>
+                </div>
+              </article>
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ 관리자 탭
 function csvDownload(name, rows) {
   const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
@@ -909,6 +1036,7 @@ function App() {
   const [me, setMe] = useState(null);
   const [posts, setPosts] = useState([]);
   const [groups, setGroups] = useState({ leads: [], summaries: [], h1: [], entries: [] });
+  const [decisions, setDecisions] = useState([]);
   const [tab, setTab] = useState("reflect");
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
@@ -929,8 +1057,8 @@ function App() {
   }, [token, handleErr]);
   const loadBoard = useCallback(async () => {
     try {
-      const [b, g] = await Promise.all([rpc("list_board", { p_token: token }), rpc("list_groups", { p_token: token })]);
-      setPosts(b); setGroups(g);
+      const [b, g, d] = await Promise.all([rpc("list_board", { p_token: token }), rpc("list_groups", { p_token: token }), rpc("list_decisions", { p_token: token })]);
+      setPosts(b); setGroups(g); setDecisions(d);
     } catch (e) { handleErr(e); }
   }, [token, handleErr]);
 
@@ -985,12 +1113,14 @@ function App() {
       <nav className="tabs">
         <button className={tab === "reflect" ? "on" : ""} onClick={() => setTab("reflect")}>① 2026 돌아보기</button>
         <button className={tab === "topics" ? "on" : ""} onClick={() => setTab("topics")}>② 2027 논의 주제</button>
+        <button className={tab === "decisions" ? "on" : ""} onClick={() => setTab("decisions")}>③ 2027 운영 결정</button>
         {me.is_admin && <button className={tab === "admin" ? "on" : ""} onClick={() => setTab("admin")}>관리</button>}
       </nav>
 
       <main>
         {tab === "reflect" && <Reflect me={me} groups={groups} open={open} act={act} openProfile={() => setModal("profile")} />}
         {tab === "topics" && <Topics me={me} posts={posts} open={open} act={act} />}
+        {tab === "decisions" && <Decisions me={me} posts={posts} decisions={decisions} act={act} />}
         {tab === "admin" && me.is_admin && <Admin token={token} me={me} posts={posts} groups={groups} act={act} reloadMe={loadMe} />}
       </main>
 

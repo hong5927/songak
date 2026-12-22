@@ -1,420 +1,677 @@
--- =====================================================================
--- 송악고 2027 교육과정 함께 만들기 · 사전 돌아보기 보드
--- Supabase 새 프로젝트 > SQL Editor 에 전체를 붙여넣고 Run 하세요.
--- (한 번만 실행. 다시 실행하려면 맨 아래 '초기화' 부분 참고)
--- =====================================================================
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>2026 돌아보기 · 2027 함께 만들기 | 송악고</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#2b2a28;--muted:#8a857c;--line:#e7e1d7;--pri:#2f6b5a;--pri-soft:#e3efe9;--good:#e9f4ec;--good-ink:#2f7a4c;--bad:#fbf0e4;--bad-ink:#b0661c;--danger:#c0392b;--warn:#a46a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.5}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+input,select,textarea{font-family:inherit;font-size:15px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri-soft);border-color:var(--pri)}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.error{color:var(--danger);font-size:14px;margin-top:10px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.ghost{background:transparent}
+.btn.full{width:100%;margin-top:14px}
+.link{background:none;border:none;color:var(--pri);padding:0;font-size:13px}
+.link.danger{color:var(--danger)}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#eee;color:#666}
+.badge.ok{background:var(--good);color:var(--good-ink)}
+.badge.warn{background:#fff3d6;color:var(--warn)}
+.loading{padding:60px;text-align:center;color:var(--muted)}
+/* login */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:#fff;border-radius:20px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.login-badge{display:inline-block;background:var(--pri-soft);color:var(--pri);font-weight:700;font-size:12px;padding:3px 10px;border-radius:99px}
+.login-card h1{font-size:24px;line-height:1.3;margin:14px 0 6px}
+.hello{margin:18px 0 0}
+/* app */
+.app{max-width:1100px;margin:0 auto;padding:0 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 0 12px;gap:12px}
+.title{font-weight:800;font-size:19px}
+.sub{color:var(--muted);font-size:13px}
+.user{position:relative}
+.user-btn{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:600;white-space:nowrap}
+.menu{position:absolute;right:0;top:44px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.08);overflow:hidden;z-index:20;min-width:150px}
+.menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:11px 16px}
+.menu button:hover{background:var(--bg)}
+.period-banner{border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.period-banner.open{background:var(--pri-soft);color:var(--pri)}
+.period-banner.closed{background:#eee;color:#666}
+.refresh{margin-left:auto}
+.tabs{display:flex;gap:6px;margin:16px 0;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:none;padding:10px 14px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-color:var(--pri)}
+.intro{background:#fff;border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px;border:1px solid var(--line)}
+.seg{display:inline-flex;background:#ece7df;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:none;background:none;border-radius:8px;padding:7px 14px;font-weight:600;color:#666}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.small-seg button{padding:4px 10px;font-size:13px}
+.group-bar{display:flex;gap:8px;margin:12px 0 6px;align-items:center;flex-wrap:wrap}
+.group-bar select{max-width:320px;font-weight:600}
+.note{margin:4px 0 8px}
+.board.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.column{border-radius:14px;padding:12px;min-height:200px}
+.column.good{background:var(--good)}.column.bad{background:var(--bad)}
+.col-head{font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.column.good .col-head{color:var(--good-ink)}.column.bad .col-head{color:var(--bad-ink)}
+.count{background:rgba(255,255,255,.7);border-radius:99px;font-size:12px;padding:0 8px}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card-text{white-space:pre-wrap;word-break:break-word}
+.card-meta{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.author{font-weight:700;color:var(--ink)}.author.anon{color:var(--muted)}
+.tools{margin-left:auto;display:flex;gap:10px;align-items:center}
+.hidden-card{opacity:.55;border:1px dashed var(--warn)}
+.empty{color:var(--muted);text-align:center;font-size:13px;padding:20px 0}
+.composer{background:#fff;border-radius:12px;padding:10px;margin-bottom:12px;border:1px solid var(--line)}
+.composer textarea{border:none;padding:4px;outline:none}
+.composer textarea:focus{outline:none}
+.composer-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.composer.compact{margin:8px 0 0}
+.topic-bar{display:flex;justify-content:space-between;align-items:center;margin:10px 0;flex-wrap:wrap;gap:8px}
+.likes-left{color:#c2410c;font-weight:700;font-size:14px}
+.topic-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.topic-list .card{margin:0}
+.topic-actions{display:flex;gap:14px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.like{border:1px solid #f3c8b5;background:#fff;color:#c2410c;border-radius:99px;padding:4px 12px;font-weight:700;font-size:13px}
+.like.on{background:#fff1ea}
+.comments{margin-top:8px;background:var(--bg);border-radius:10px;padding:8px 10px}
+.comment{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.comment:last-of-type{border-bottom:none}
+.admin section{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;border:1px solid var(--line)}
+.admin h3{margin:0 0 10px;font-size:16px}
+.rank-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rank h4{margin:0 0 6px}
+.rank ol{margin:0;padding-left:20px}
+.rank li{margin-bottom:6px;font-size:14px}
+.rank-n{color:#c2410c;font-weight:700;font-size:12px}
+.period{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.period label{margin:0}
+.period input{width:auto}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted)}
+.notice{background:var(--pri-soft);color:var(--pri);padding:10px 14px;border-radius:10px;cursor:pointer}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{margin:0}
+.x{background:none;border:none;font-size:24px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2a28;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:90vw;z-index:60;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+@media (max-width:720px){
+  .board.two{grid-template-columns:1fr}
+  .rank-grid{grid-template-columns:1fr}
+  .title{font-size:16px}
+  .tabs button{padding:10px 8px;font-size:14px}
+}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+// ===================== 설정 (Supabase 프로젝트 값으로 바꾸세요) =====================
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
 
-create extension if not exists pgcrypto with schema extensions;
+// 소속 목록 (학교 사정에 맞게 고쳐 쓰세요. '해당 없음'은 꼭 남겨 두세요)
+const GROUPS = {
+  subject: { label: "교과", list: ["국어", "영어", "수학", "사회", "과학", "음악", "미술", "체육", "교양(제2외국어 등)", "기술·가정·정보", "비교과(보건·상담·사서 등)", "해당 없음"] },
+  dept: { label: "부서", list: ["교무운영부", "학생안전부", "혁신연구부", "교육과정부", "진로진학부", "교육지원부", "창체지원부", "AI정보부", "건강지원부", "해당 없음"] },
+  grade: { label: "학년", list: ["1학년부", "2학년부", "3학년부", "해당 없음"] },
+};
+const AREAS = {
+  student: { label: "학생 영역", hint: "학생 지도, 등·하교 지도, 자율학습(주말) 등" },
+  teacher: { label: "교사 영역", hint: "직원회의, 근태, 연수, 전문적 학습공동체, 각종 위원회 등" },
+  parent: { label: "학부모·지역 영역", hint: "학부모 설명회, 학부모회, 학부모 연수, 상담, 민원 응대 등" },
+};
+const LIKE_LIMIT = 3;
+// ==================================================================================
 
--- ---------- 테이블 ----------
-create table if not exists public.teachers (
-  neis_id        text primary key,
-  name           text not null,
-  is_admin       boolean not null default false,
-  pw_hash        text,
-  subject        text,
-  dept           text,
-  grade          text,
-  registered_at  timestamptz,
-  last_login_at  timestamptz
-);
+const { useState, useEffect, useMemo, useCallback } = React;
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
--- 명단에 대문자·공백이 섞여 들어와도 소문자로 맞춰 저장
-create or replace function public._normalize_neis_id()
-returns trigger language plpgsql as $$
-begin
-  new.neis_id := lower(btrim(new.neis_id));
-  return new;
-end $$;
-drop trigger if exists trg_normalize_neis_id on public.teachers;
-create trigger trg_normalize_neis_id before insert or update of neis_id on public.teachers
-  for each row execute function public._normalize_neis_id();
+const ERRORS = {
+  SESSION_EXPIRED: "로그인이 만료되었어요. 다시 로그인해 주세요.",
+  CLOSED: "지금은 작성 기간이 아니에요.",
+  LIKE_LIMIT: `이 영역에서는 공감을 ${LIKE_LIMIT}개까지 누를 수 있어요. 다른 공감을 취소하면 다시 누를 수 있어요.`,
+  NOT_MY_GROUP: "내 소속(교과·부서·학년)에만 글을 쓸 수 있어요. 오른쪽 위 '내 소속'을 확인해 주세요.",
+  BAD_LOGIN: "아이디 또는 비밀번호가 맞지 않아요.",
+  NOT_IN_ROSTER: "명단에 없는 아이디예요. 담당 선생님께 문의해 주세요.",
+  ALREADY_REGISTERED: "이미 비밀번호가 설정된 아이디예요. 로그인해 주세요.",
+  PW_TOO_SHORT: "비밀번호는 6자 이상으로 해 주세요.",
+  NOT_ALLOWED: "권한이 없거나 이미 삭제된 글이에요.",
+  NOT_ADMIN: "관리자만 쓸 수 있는 기능이에요.",
+  BAD_INPUT: "입력 내용을 확인해 주세요.",
+};
+function errText(e) {
+  const m = (e && e.message) || String(e);
+  const key = Object.keys(ERRORS).find((k) => m.includes(k));
+  return key ? ERRORS[key] : "오류가 났어요: " + m;
+}
+async function rpc(fn, args) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+const store = {
+  get() { try { return localStorage.getItem("curri_token"); } catch (e) { return null; } },
+  set(v) { try { v ? localStorage.setItem("curri_token", v) : localStorage.removeItem("curri_token"); } catch (e) {} },
+};
+const fmt = (s) => new Date(s).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" });
+const fmtDay = (s) => new Date(s).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short" });
+// datetime-local <-> KST
+const toLocalInput = (s) => {
+  const d = new Date(new Date(s).getTime() + 9 * 3600 * 1000);
+  return d.toISOString().slice(0, 16);
+};
+const fromLocalInput = (v) => v + ":00+09:00";
 
-create table if not exists public.sessions (
-  token      uuid primary key default gen_random_uuid(),
-  neis_id    text not null references public.teachers(neis_id) on delete cascade,
-  created_at timestamptz not null default now(),
-  expires_at timestamptz not null default now() + interval '30 days'
-);
+// ------------------------------------------------------------------ 로그인
+function Login({ onLogin }) {
+  const [step, setStep] = useState("id"); // id | login | register
+  const [id, setId] = useState("");
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
 
-create table if not exists public.settings (
-  id       int primary key default 1 check (id = 1),
-  open_at  timestamptz not null,
-  close_at timestamptz not null
-);
-insert into public.settings (id, open_at, close_at)
-values (1, '2026-12-28 00:00:00+09', '2026-12-31 23:59:59+09')
-on conflict (id) do nothing;
+  const next = async (e) => {
+    e.preventDefault();
+    setMsg(""); setBusy(true);
+    try {
+      const r = await rpc("check_teacher", { p_neis_id: id });
+      if (!r.exists) setMsg(ERRORS.NOT_IN_ROSTER);
+      else { setName(r.name); setStep(r.registered ? "login" : "register"); }
+    } catch (err) { setMsg(errText(err)); }
+    setBusy(false);
+  };
+  const submit = async (e) => {
+    e.preventDefault();
+    setMsg("");
+    if (step === "register" && pw !== pw2) { setMsg("비밀번호가 서로 달라요."); return; }
+    setBusy(true);
+    try {
+      const r = await rpc(step === "register" ? "register" : "login", { p_neis_id: id, p_password: pw });
+      onLogin(r.token);
+    } catch (err) { setMsg(errText(err)); setBusy(false); }
+  };
 
-create table if not exists public.posts (
-  id           bigint generated always as identity primary key,
-  kind         text not null check (kind in ('reflection','topic')),
-  group_type   text check (group_type in ('subject','dept','grade')),
-  group_name   text,
-  col          text check (col in ('good','bad')),
-  area         text check (area in ('student','teacher','parent')),
-  content      text not null check (char_length(btrim(content)) between 1 and 1000),
-  is_anonymous boolean not null default true,
-  author_id    text not null references public.teachers(neis_id) on delete cascade,
-  hidden       boolean not null default false,
-  created_at   timestamptz not null default now(),
-  check (
-    (kind = 'reflection' and group_type is not null and group_name is not null and col is not null and area is null)
-    or
-    (kind = 'topic' and area is not null and group_type is null and group_name is null and col is null)
-  )
-);
+  return (
+    <div className="login-wrap">
+      <div className="login-card">
+        <div className="login-badge">송악고등학교</div>
+        <h1>2026 돌아보기<br />2027 함께 만들기</h1>
+        <p className="muted">교육과정 함께 만들기 주간 사전 의견 보드</p>
+        {step === "id" ? (
+          <form onSubmit={next}>
+            <label>나이스 아이디</label>
+            <input value={id} onChange={(e) => setId(e.target.value)} autoFocus autoCapitalize="none" autoComplete="username" required />
+            <button className="btn primary full" disabled={busy}>다음</button>
+          </form>
+        ) : (
+          <form onSubmit={submit}>
+            <p className="hello"><b>{name}</b> 선생님, {step === "register" ? "처음 오셨네요. 사용할 비밀번호를 정해 주세요." : "비밀번호를 입력해 주세요."}</p>
+            <label>{step === "register" ? "새 비밀번호 (6자 이상)" : "비밀번호"}</label>
+            <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus autoComplete={step === "register" ? "new-password" : "current-password"} required />
+            {step === "register" && (<>
+              <label>비밀번호 확인</label>
+              <input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" required />
+              <p className="small muted">나이스 비밀번호와 다르게 정하는 것을 권해요.</p>
+            </>)}
+            <button className="btn primary full" disabled={busy}>{step === "register" ? "비밀번호 설정하고 시작" : "로그인"}</button>
+            <button type="button" className="btn ghost full" onClick={() => { setStep("id"); setPw(""); setPw2(""); setMsg(""); }}>다른 아이디로</button>
+          </form>
+        )}
+        {msg && <p className="error">{msg}</p>}
+      </div>
+    </div>
+  );
+}
 
-create table if not exists public.comments (
-  id           bigint generated always as identity primary key,
-  post_id      bigint not null references public.posts(id) on delete cascade,
-  content      text not null check (char_length(btrim(content)) between 1 and 500),
-  is_anonymous boolean not null default true,
-  author_id    text not null references public.teachers(neis_id) on delete cascade,
-  hidden       boolean not null default false,
-  created_at   timestamptz not null default now()
-);
+// ------------------------------------------------------------------ 공통 조각
+function Modal({ title, onClose, children }) {
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head"><h3>{title}</h3><button className="x" onClick={onClose}>×</button></div>
+        {children}
+      </div>
+    </div>
+  );
+}
 
-create table if not exists public.likes (
-  post_id    bigint not null references public.posts(id) on delete cascade,
-  user_id    text not null references public.teachers(neis_id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (post_id, user_id)
-);
+function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true }) {
+  const [text, setText] = useState("");
+  const [anon, setAnon] = useState(defaultAnon);
+  const [busy, setBusy] = useState(false);
+  const go = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setBusy(true);
+    const ok = await onSubmit(text.trim(), anon);
+    setBusy(false);
+    if (ok) setText("");
+  };
+  return (
+    <form className={"composer" + (compact ? " compact" : "")} onSubmit={go}>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} rows={compact ? 2 : 3} maxLength={compact ? 500 : 1000} disabled={disabled} />
+      <div className="composer-row">
+        <div className="seg small-seg">
+          <button type="button" className={anon ? "on" : ""} onClick={() => setAnon(true)} disabled={disabled}>익명</button>
+          <button type="button" className={!anon ? "on" : ""} onClick={() => setAnon(false)} disabled={disabled}>실명</button>
+        </div>
+        <button className="btn primary" disabled={disabled || busy || !text.trim()}>{compact ? "댓글" : "올리기"}</button>
+      </div>
+    </form>
+  );
+}
 
--- 테이블은 화면에서 직접 읽거나 쓸 수 없게 막고, 아래 함수(RPC)로만 다룹니다.
--- 그래서 익명 글의 작성자가 화면이나 개발자 도구로도 드러나지 않습니다.
-alter table public.teachers enable row level security;
-alter table public.sessions enable row level security;
-alter table public.settings enable row level security;
-alter table public.posts    enable row level security;
-alter table public.comments enable row level security;
-alter table public.likes    enable row level security;
-revoke all on public.teachers, public.sessions, public.settings,
-              public.posts, public.comments, public.likes
-  from anon, authenticated;
+function Author({ item }) {
+  return <span className={"author" + (item.is_anonymous ? " anon" : "")}>{item.is_anonymous ? "익명" : item.author_name}{item.is_mine ? " · 나" : ""}</span>;
+}
 
--- ---------- 내부 도우미 ----------
-create or replace function public._me(p_token uuid)
-returns public.teachers
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers;
-begin
-  select te.* into t
-    from public.sessions s join public.teachers te on te.neis_id = s.neis_id
-   where s.token = p_token and s.expires_at > now();
-  if not found then raise exception 'SESSION_EXPIRED'; end if;
-  return t;
-end $$;
+function CardTools({ item, type, me, act }) {
+  return (
+    <span className="tools">
+      {item.hidden && <span className="badge warn">숨김</span>}
+      {me.is_admin && (
+        <button className="link" onClick={() => act("admin_set_hidden", { p_type: type, p_id: item.id, p_hidden: !item.hidden })}>{item.hidden ? "숨김 해제" : "숨기기"}</button>
+      )}
+      {(item.is_mine || me.is_admin) && (
+        <button className="link danger" onClick={() => { if (confirm("삭제할까요?")) act(type === "post" ? "delete_post" : "delete_comment", type === "post" ? { p_post_id: item.id } : { p_comment_id: item.id }); }}>삭제</button>
+      )}
+    </span>
+  );
+}
 
-create or replace function public._check_open(t public.teachers)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare s public.settings;
-begin
-  if t.is_admin then return; end if;
-  select * into s from public.settings where id = 1;
-  if now() < s.open_at or now() > s.close_at then raise exception 'CLOSED'; end if;
-end $$;
+// ------------------------------------------------------------------ 돌아보기 탭
+function Reflect({ me, posts, open, act, openProfile }) {
+  const [gtype, setGtype] = useState("subject");
+  const myGroup = me[gtype];
+  const [view, setView] = useState(null);
+  const current = view && view.type === gtype ? view.name : (myGroup && myGroup !== "해당 없음" ? myGroup : GROUPS[gtype].list[0]);
+  const canWrite = open && (me.is_admin || current === myGroup) && current !== "해당 없음";
 
-create or replace function public._check_admin(t public.teachers)
-returns void
-language plpgsql as $$
-begin
-  if not t.is_admin then raise exception 'NOT_ADMIN'; end if;
-end $$;
+  const items = posts.filter((p) => p.kind === "reflection" && p.group_type === gtype && p.group_name === current);
+  const counts = useMemo(() => {
+    const c = {};
+    posts.filter((p) => p.kind === "reflection" && p.group_type === gtype).forEach((p) => { c[p.group_name] = (c[p.group_name] || 0) + 1; });
+    return c;
+  }, [posts, gtype]);
 
-create or replace function public._new_session(p_neis_id text)
-returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare tok uuid;
-begin
-  delete from public.sessions where neis_id = p_neis_id and expires_at < now();
-  insert into public.sessions (neis_id) values (p_neis_id) returning token into tok;
-  update public.teachers set last_login_at = now() where neis_id = p_neis_id;
-  return json_build_object('token', tok);
-end $$;
+  const add = (col) => (text, anon) => act("add_post", { p_kind: "reflection", p_group_type: gtype, p_group_name: current, p_col: col, p_area: null, p_content: text, p_anonymous: anon });
 
--- ---------- 로그인 ----------
-create or replace function public.check_teacher(p_neis_id text)
-returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers;
-begin
-  select * into t from public.teachers where neis_id = lower(btrim(p_neis_id));
-  if not found then return json_build_object('exists', false); end if;
-  return json_build_object('exists', true, 'registered', t.pw_hash is not null, 'name', t.name);
-end $$;
+  return (
+    <div>
+      <div className="intro">
+        <b>맡은 일을 중심으로 2026학년도를 돌아봐 주세요.</b> 교과·부서·학년별로 잘된 점과 아쉬운 점을 남기면, 2월 17일 부서·학년·교과 협의 자료로 써요.
+      </div>
+      <div className="seg">
+        {Object.entries(GROUPS).map(([k, g]) => (
+          <button key={k} className={gtype === k ? "on" : ""} onClick={() => setGtype(k)}>{g.label}별</button>
+        ))}
+      </div>
+      <div className="group-bar">
+        <select value={current} onChange={(e) => setView({ type: gtype, name: e.target.value })}>
+          {GROUPS[gtype].list.filter((n) => n !== "해당 없음").map((n) => (
+            <option key={n} value={n}>{n}{n === myGroup ? " (내 소속)" : ""} · {counts[n] || 0}</option>
+          ))}
+        </select>
+        {!myGroup && <button className="btn ghost" onClick={openProfile}>내 {GROUPS[gtype].label} 설정하기</button>}
+        {myGroup && current !== myGroup && myGroup !== "해당 없음" && <button className="btn ghost" onClick={() => setView(null)}>내 소속으로</button>}
+      </div>
+      {!canWrite && open && <p className="small muted note">다른 {GROUPS[gtype].label}의 보드는 읽기만 할 수 있어요.</p>}
+      <div className="board two">
+        {[["good", "잘된 점", "👍"], ["bad", "아쉬운 점 · 개선할 점", "🛠"]].map(([col, label, icon]) => (
+          <div key={col} className={"column " + col}>
+            <div className="col-head">{icon} {label} <span className="count">{items.filter((p) => p.col === col).length}</span></div>
+            {canWrite && <Composer key={gtype + current + col} placeholder={`${current} — ${label}`} onSubmit={add(col)} />}
+            {items.filter((p) => p.col === col).slice().reverse().map((p) => (
+              <div key={p.id} className={"card" + (p.hidden ? " hidden-card" : "")}>
+                <div className="card-text">{p.content}</div>
+                <div className="card-meta"><Author item={p} /><span className="time">{fmt(p.created_at)}</span><CardTools item={p} type="post" me={me} act={act} /></div>
+              </div>
+            ))}
+            {items.filter((p) => p.col === col).length === 0 && <div className="empty">아직 의견이 없어요</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-create or replace function public.register(p_neis_id text, p_password text)
-returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers; v_id text := lower(btrim(p_neis_id));
-begin
-  select * into t from public.teachers where neis_id = v_id for update;
-  if not found then raise exception 'NOT_IN_ROSTER'; end if;
-  if t.pw_hash is not null then raise exception 'ALREADY_REGISTERED'; end if;
-  if char_length(coalesce(p_password, '')) < 6 then raise exception 'PW_TOO_SHORT'; end if;
-  update public.teachers
-     set pw_hash = extensions.crypt(p_password, extensions.gen_salt('bf')),
-         registered_at = now()
-   where neis_id = v_id;
-  return public._new_session(v_id);
-end $$;
+// ------------------------------------------------------------------ 논의 주제 탭
+function TopicCard({ p, me, open, act, likesLeft }) {
+  const [showC, setShowC] = useState(false);
+  const like = () => act("toggle_like", { p_post_id: p.id });
+  return (
+    <div className={"card topic" + (p.hidden ? " hidden-card" : "")}>
+      <div className="card-text">{p.content}</div>
+      <div className="card-meta"><Author item={p} /><span className="time">{fmt(p.created_at)}</span><CardTools item={p} type="post" me={me} act={act} /></div>
+      <div className="topic-actions">
+        <button className={"like" + (p.liked ? " on" : "")} onClick={like} disabled={!open || (!p.liked && likesLeft <= 0)} title={!p.liked && likesLeft <= 0 ? "공감을 모두 사용했어요" : ""}>
+          {p.liked ? "♥" : "♡"} 공감 {p.like_count}
+        </button>
+        <button className="link" onClick={() => setShowC(!showC)}>💬 댓글 {p.comments.length}</button>
+      </div>
+      {showC && (
+        <div className="comments">
+          {p.comments.map((c) => (
+            <div key={c.id} className={"comment" + (c.hidden ? " hidden-card" : "")}>
+              <div>{c.content}</div>
+              <div className="card-meta"><Author item={c} /><span className="time">{fmt(c.created_at)}</span><CardTools item={c} type="comment" me={me} act={act} /></div>
+            </div>
+          ))}
+          {open && <Composer compact placeholder="댓글을 남겨 주세요" onSubmit={(t, a) => act("add_comment", { p_post_id: p.id, p_content: t, p_anonymous: a })} />}
+        </div>
+      )}
+    </div>
+  );
+}
 
-create or replace function public.login(p_neis_id text, p_password text)
-returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers; v_id text := lower(btrim(p_neis_id));
-begin
-  select * into t from public.teachers where neis_id = v_id;
-  if not found or t.pw_hash is null
-     or t.pw_hash <> extensions.crypt(coalesce(p_password, ''), t.pw_hash) then
-    raise exception 'BAD_LOGIN';
-  end if;
-  return public._new_session(v_id);
-end $$;
+function Topics({ me, posts, open, act }) {
+  const [area, setArea] = useState("student");
+  const [sort, setSort] = useState("like");
+  const items = posts.filter((p) => p.kind === "topic" && p.area === area);
+  const used = items.filter((p) => p.liked && !p.hidden).length;
+  const likesLeft = LIKE_LIMIT - used;
+  const sorted = items.slice().sort((a, b) => sort === "like" ? (b.like_count - a.like_count) || (new Date(b.created_at) - new Date(a.created_at)) : new Date(b.created_at) - new Date(a.created_at));
 
-create or replace function public.logout(p_token uuid)
-returns void
-language sql security definer set search_path = public, extensions as $$
-  delete from public.sessions where token = p_token;
-$$;
+  return (
+    <div>
+      <div className="intro">
+        <b>2027년에 꼭 함께 논의하고 싶은 주제를 올려 주세요.</b> 공감을 많이 받은 주제부터 2월 16일 공통 과제 토의에서 다뤄요.
+        영역마다 공감은 <b>{LIKE_LIMIT}개</b>까지 누를 수 있어요.
+      </div>
+      <div className="seg">
+        {Object.entries(AREAS).map(([k, a]) => (
+          <button key={k} className={area === k ? "on" : ""} onClick={() => setArea(k)}>{a.label}</button>
+        ))}
+      </div>
+      <p className="small muted">예: {AREAS[area].hint}</p>
+      <div className="topic-bar">
+        <span className="likes-left">남은 공감 {Math.max(likesLeft, 0)}개 / {LIKE_LIMIT}개</span>
+        <div className="seg small-seg">
+          <button className={sort === "like" ? "on" : ""} onClick={() => setSort("like")}>공감순</button>
+          <button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}>최신순</button>
+        </div>
+      </div>
+      {open && <Composer key={area} placeholder={`${AREAS[area].label}에서 2027년에 논의하고 싶은 주제와 이유`} onSubmit={(t, a) => act("add_post", { p_kind: "topic", p_group_type: null, p_group_name: null, p_col: null, p_area: area, p_content: t, p_anonymous: a })} />}
+      <div className="topic-list">
+        {sorted.map((p) => <TopicCard key={p.id} p={p} me={me} open={open} act={act} likesLeft={likesLeft} />)}
+        {sorted.length === 0 && <div className="empty">아직 올라온 주제가 없어요</div>}
+      </div>
+    </div>
+  );
+}
 
-create or replace function public.change_password(p_token uuid, p_old text, p_new text)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  if t.pw_hash <> extensions.crypt(coalesce(p_old, ''), t.pw_hash) then raise exception 'BAD_LOGIN'; end if;
-  if char_length(coalesce(p_new, '')) < 6 then raise exception 'PW_TOO_SHORT'; end if;
-  update public.teachers set pw_hash = extensions.crypt(p_new, extensions.gen_salt('bf'))
-   where neis_id = t.neis_id;
-end $$;
+// ------------------------------------------------------------------ 관리자 탭
+function csvDownload(name, rows) {
+  const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const body = "\ufeff" + rows.map((r) => r.map(esc).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" }));
+  a.download = name;
+  a.click();
+}
 
--- ---------- 내 정보 · 소속 ----------
-create or replace function public.get_me(p_token uuid)
-returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token); s public.settings;
-begin
-  select * into s from public.settings where id = 1;
-  return json_build_object(
-    'neis_id', t.neis_id, 'name', t.name, 'is_admin', t.is_admin,
-    'subject', t.subject, 'dept', t.dept, 'grade', t.grade,
-    'open_at', s.open_at, 'close_at', s.close_at, 'now', now());
-end $$;
+function Admin({ token, me, posts, act, reloadMe }) {
+  const [rows, setRows] = useState(null);
+  const [openAt, setOpenAt] = useState(toLocalInput(me.open_at));
+  const [closeAt, setCloseAt] = useState(toLocalInput(me.close_at));
+  const [msg, setMsg] = useState("");
+  const load = useCallback(async () => {
+    try { setRows(await rpc("admin_status", { p_token: token })); } catch (e) { setMsg(errText(e)); }
+  }, [token]);
+  useEffect(() => { load(); }, [load, posts]);
 
-create or replace function public.set_profile(p_token uuid, p_subject text, p_dept text, p_grade text)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  update public.teachers
-     set subject = nullif(btrim(p_subject), ''),
-         dept    = nullif(btrim(p_dept), ''),
-         grade   = nullif(btrim(p_grade), '')
-   where neis_id = t.neis_id;
-end $$;
+  const savePeriod = async () => {
+    const ok = await act("admin_set_period", { p_open: fromLocalInput(openAt), p_close: fromLocalInput(closeAt) });
+    if (ok) { await reloadMe(); setMsg("작성 기간을 저장했어요."); }
+  };
+  const reset = async (t) => {
+    if (!confirm(`${t.name} 선생님의 비밀번호를 초기화할까요? 다음 접속 때 새로 정하게 돼요.`)) return;
+    if (await act("admin_reset_password", { p_neis_id: t.neis_id })) { setMsg(`${t.name} 선생님 비밀번호를 초기화했어요.`); load(); }
+  };
+  const label = (p) => p.kind === "topic" ? AREAS[p.area].label : `${GROUPS[p.group_type].label}: ${p.group_name}`;
+  const exportPosts = () => {
+    const out = [["구분", "영역/소속", "칸", "내용", "작성자", "공감", "댓글 수", "숨김", "작성 시각"]];
+    posts.forEach((p) => out.push([p.kind === "topic" ? "논의 주제" : "돌아보기", label(p), p.col === "good" ? "잘된 점" : p.col === "bad" ? "아쉬운 점" : "", p.content, p.is_anonymous ? "익명" : p.author_name, p.kind === "topic" ? p.like_count : "", p.kind === "topic" ? p.comments.length : "", p.hidden ? "Y" : "", fmt(p.created_at)]));
+    csvDownload("돌아보기_전체.csv", out);
+  };
+  const exportComments = () => {
+    const out = [["주제", "댓글", "작성자", "숨김", "작성 시각"]];
+    posts.filter((p) => p.kind === "topic").forEach((p) => p.comments.forEach((c) => out.push([p.content, c.content, c.is_anonymous ? "익명" : c.author_name, c.hidden ? "Y" : "", fmt(c.created_at)])));
+    csvDownload("논의주제_댓글.csv", out);
+  };
 
--- ---------- 보드 읽기 (익명 글은 작성자 이름을 지우고 보냄) ----------
-create or replace function public.list_board(p_token uuid)
-returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token); result json;
-begin
-  select coalesce(json_agg(row_to_json(x) order by x.created_at), '[]'::json) into result
-  from (
-    select p.id, p.kind, p.group_type, p.group_name, p.col, p.area, p.content,
-           p.is_anonymous,
-           case when p.is_anonymous then null else te.name end as author_name,
-           (p.author_id = t.neis_id) as is_mine,
-           p.hidden, p.created_at,
-           (select count(*) from public.likes l where l.post_id = p.id) as like_count,
-           exists (select 1 from public.likes l where l.post_id = p.id and l.user_id = t.neis_id) as liked,
-           coalesce((
-             select json_agg(json_build_object(
-                      'id', c.id, 'content', c.content, 'is_anonymous', c.is_anonymous,
-                      'author_name', case when c.is_anonymous then null else ct.name end,
-                      'is_mine', c.author_id = t.neis_id,
-                      'hidden', c.hidden, 'created_at', c.created_at)
-                    order by c.created_at)
-               from public.comments c join public.teachers ct on ct.neis_id = c.author_id
-              where c.post_id = p.id and (not c.hidden or t.is_admin)
-           ), '[]'::json) as comments
-      from public.posts p join public.teachers te on te.neis_id = p.author_id
-     where not p.hidden or t.is_admin
-  ) x;
-  return result;
-end $$;
+  const reg = rows ? rows.filter((r) => r.registered).length : 0;
+  const part = rows ? rows.filter((r) => r.participated).length : 0;
 
--- ---------- 쓰기 ----------
-create or replace function public.add_post(
-  p_token uuid, p_kind text, p_group_type text, p_group_name text,
-  p_col text, p_area text, p_content text, p_anonymous boolean)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token); mine text;
-begin
-  perform public._check_open(t);
-  if p_kind = 'reflection' then
-    mine := case p_group_type when 'subject' then t.subject when 'dept' then t.dept when 'grade' then t.grade end;
-    if not t.is_admin and (mine is null or mine <> p_group_name) then
-      raise exception 'NOT_MY_GROUP';
-    end if;
-    insert into public.posts (kind, group_type, group_name, col, content, is_anonymous, author_id)
-    values ('reflection', p_group_type, p_group_name, p_col, btrim(p_content), coalesce(p_anonymous, true), t.neis_id);
-  elsif p_kind = 'topic' then
-    insert into public.posts (kind, area, content, is_anonymous, author_id)
-    values ('topic', p_area, btrim(p_content), coalesce(p_anonymous, true), t.neis_id);
-  else
-    raise exception 'BAD_INPUT';
-  end if;
-end $$;
+  return (
+    <div className="admin">
+      {msg && <p className="notice" onClick={() => setMsg("")}>{msg}</p>}
 
-create or replace function public.update_post(p_token uuid, p_post_id bigint, p_content text, p_anonymous boolean)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  perform public._check_open(t);
-  update public.posts set content = btrim(p_content), is_anonymous = coalesce(p_anonymous, is_anonymous)
-   where id = p_post_id and author_id = t.neis_id;
-  if not found then raise exception 'NOT_ALLOWED'; end if;
-end $$;
+      <section>
+        <h3>📊 2월 16일 토의 주제 순위</h3>
+        <div className="rank-grid">
+          {Object.entries(AREAS).map(([k, a]) => {
+            const list = posts.filter((p) => p.kind === "topic" && p.area === k && !p.hidden).sort((x, y) => y.like_count - x.like_count).slice(0, 5);
+            return (
+              <div key={k} className="rank">
+                <h4>{a.label}</h4>
+                <ol>{list.map((p) => <li key={p.id}><span className="rank-n">♥ {p.like_count}</span> {p.content}</li>)}</ol>
+                {list.length === 0 && <p className="muted small">아직 없음</p>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
-create or replace function public.delete_post(p_token uuid, p_post_id bigint)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  delete from public.posts where id = p_post_id and (author_id = t.neis_id or t.is_admin);
-  if not found then raise exception 'NOT_ALLOWED'; end if;
-end $$;
+      <section>
+        <h3>⏰ 작성 기간</h3>
+        <div className="period">
+          <label>시작 <input type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></label>
+          <label>마감 <input type="datetime-local" value={closeAt} onChange={(e) => setCloseAt(e.target.value)} /></label>
+          <button className="btn primary" onClick={savePeriod}>저장</button>
+        </div>
+        <p className="small muted">관리자는 기간과 관계없이 글을 쓸 수 있어요(미리 시험해 보기용).</p>
+      </section>
 
--- 공감: '논의 주제'에만, 영역(학생/교사/학부모·지역)마다 1인 3개까지
-create or replace function public.toggle_like(p_token uuid, p_post_id bigint)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token); p public.posts; n int;
-begin
-  perform public._check_open(t);
-  select * into p from public.posts where id = p_post_id and kind = 'topic' and not hidden;
-  if not found then raise exception 'NOT_ALLOWED'; end if;
-  perform pg_advisory_xact_lock(hashtext(t.neis_id));
-  if exists (select 1 from public.likes where post_id = p_post_id and user_id = t.neis_id) then
-    delete from public.likes where post_id = p_post_id and user_id = t.neis_id;
-  else
-    select count(*) into n from public.likes l join public.posts pp on pp.id = l.post_id
-     where l.user_id = t.neis_id and pp.area = p.area and not pp.hidden;
-    if n >= 3 then raise exception 'LIKE_LIMIT'; end if;
-    insert into public.likes (post_id, user_id) values (p_post_id, t.neis_id);
-  end if;
-end $$;
+      <section>
+        <h3>📁 내려받기</h3>
+        <button className="btn" onClick={exportPosts}>전체 글 (CSV)</button>{" "}
+        <button className="btn" onClick={exportComments}>논의 주제 댓글 (CSV)</button>
+        <p className="small muted">익명 글은 내려받은 파일에서도 '익명'으로 표시돼요.</p>
+      </section>
 
-create or replace function public.add_comment(p_token uuid, p_post_id bigint, p_content text, p_anonymous boolean)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  perform public._check_open(t);
-  if not exists (select 1 from public.posts where id = p_post_id and kind = 'topic' and not hidden) then
-    raise exception 'NOT_ALLOWED';
-  end if;
-  insert into public.comments (post_id, content, is_anonymous, author_id)
-  values (p_post_id, btrim(p_content), coalesce(p_anonymous, true), t.neis_id);
-end $$;
+      <section>
+        <h3>👥 참여 현황 <span className="muted small">비밀번호 설정 {reg}명 · 참여 {part}명 / 전체 {rows ? rows.length : "-"}명</span></h3>
+        <p className="small muted">개인별로는 참여 여부만 보여요. 누가 어떤 익명 글을 썼는지는 관리자도 볼 수 없어요.</p>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>이름</th><th>나이스 아이디</th><th>소속</th><th>설정</th><th>참여</th><th></th></tr></thead>
+            <tbody>
+              {(rows || []).map((t) => (
+                <tr key={t.neis_id}>
+                  <td>{t.name}{t.is_admin ? " 👑" : ""}</td>
+                  <td className="muted">{t.neis_id}</td>
+                  <td className="small">{[t.subject, t.dept, t.grade].filter(Boolean).join(" · ")}</td>
+                  <td>{t.registered ? "✓" : "–"}</td>
+                  <td>{t.participated ? <span className="badge ok">참여</span> : <span className="badge">미참여</span>}</td>
+                  <td>{t.registered && <button className="link" onClick={() => reset(t)}>비번 초기화</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
 
-create or replace function public.delete_comment(p_token uuid, p_comment_id bigint)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  delete from public.comments where id = p_comment_id and (author_id = t.neis_id or t.is_admin);
-  if not found then raise exception 'NOT_ALLOWED'; end if;
-end $$;
+// ------------------------------------------------------------------ 소속·비밀번호 창
+function ProfileModal({ me, token, onClose, onSaved, first }) {
+  const [v, setV] = useState({ subject: me.subject || "", dept: me.dept || "", grade: me.grade || "" });
+  const [msg, setMsg] = useState("");
+  const save = async () => {
+    if (!v.subject || !v.dept || !v.grade) { setMsg("세 가지 모두 골라 주세요. 해당하지 않으면 '해당 없음'을 고르면 돼요."); return; }
+    try { await rpc("set_profile", { p_token: token, p_subject: v.subject, p_dept: v.dept, p_grade: v.grade }); onSaved(); }
+    catch (e) { setMsg(errText(e)); }
+  };
+  return (
+    <Modal title={first ? "먼저 내 소속을 알려 주세요" : "내 소속"} onClose={first ? () => {} : onClose}>
+      <p className="small muted">2026학년도에 맡았던 교과·부서·학년을 골라 주세요. 이 소속의 돌아보기 보드에 글을 쓸 수 있어요.</p>
+      {Object.entries(GROUPS).map(([k, g]) => (
+        <div key={k}>
+          <label>{g.label}</label>
+          <select value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })}>
+            <option value="">선택하세요</option>
+            {g.list.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+      ))}
+      {msg && <p className="error">{msg}</p>}
+      <button className="btn primary full" onClick={save}>저장</button>
+    </Modal>
+  );
+}
 
--- ---------- 관리자 ----------
-create or replace function public.admin_status(p_token uuid)
-returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token); result json;
-begin
-  perform public._check_admin(t);
-  -- 개인별로는 '참여 여부'만 보여 줍니다(어떤 글을 썼는지는 관리자도 알 수 없음).
-  select coalesce(json_agg(json_build_object(
-           'neis_id', te.neis_id, 'name', te.name, 'is_admin', te.is_admin,
-           'registered', te.pw_hash is not null,
-           'subject', te.subject, 'dept', te.dept, 'grade', te.grade,
-           'participated',
-             exists (select 1 from public.posts p where p.author_id = te.neis_id)
-             or exists (select 1 from public.comments c where c.author_id = te.neis_id)
-             or exists (select 1 from public.likes l where l.user_id = te.neis_id)
-         ) order by te.name), '[]'::json)
-    into result from public.teachers te;
-  return result;
-end $$;
+function PasswordModal({ token, onClose }) {
+  const [o, setO] = useState(""); const [n, setN] = useState(""); const [n2, setN2] = useState("");
+  const [msg, setMsg] = useState("");
+  const save = async (e) => {
+    e.preventDefault();
+    if (n !== n2) { setMsg("새 비밀번호가 서로 달라요."); return; }
+    try { await rpc("change_password", { p_token: token, p_old: o, p_new: n }); alert("비밀번호를 바꿨어요."); onClose(); }
+    catch (err) { setMsg(errText(err)); }
+  };
+  return (
+    <Modal title="비밀번호 변경" onClose={onClose}>
+      <form onSubmit={save}>
+        <label>현재 비밀번호</label><input type="password" value={o} onChange={(e) => setO(e.target.value)} required />
+        <label>새 비밀번호 (6자 이상)</label><input type="password" value={n} onChange={(e) => setN(e.target.value)} required />
+        <label>새 비밀번호 확인</label><input type="password" value={n2} onChange={(e) => setN2(e.target.value)} required />
+        {msg && <p className="error">{msg}</p>}
+        <button className="btn primary full">변경</button>
+      </form>
+    </Modal>
+  );
+}
 
-create or replace function public.admin_set_hidden(p_token uuid, p_type text, p_id bigint, p_hidden boolean)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  perform public._check_admin(t);
-  if p_type = 'post' then update public.posts set hidden = p_hidden where id = p_id;
-  elsif p_type = 'comment' then update public.comments set hidden = p_hidden where id = p_id;
-  else raise exception 'BAD_INPUT'; end if;
-end $$;
+// ------------------------------------------------------------------ 앱
+function App() {
+  const [token, setToken] = useState(store.get());
+  const [me, setMe] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [tab, setTab] = useState("reflect");
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState("");
+  const [menu, setMenu] = useState(false);
 
-create or replace function public.admin_set_period(p_token uuid, p_open timestamptz, p_close timestamptz)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  perform public._check_admin(t);
-  if p_close <= p_open then raise exception 'BAD_INPUT'; end if;
-  update public.settings set open_at = p_open, close_at = p_close where id = 1;
-end $$;
+  const logout = useCallback(async (silent) => {
+    if (token && !silent) { try { await rpc("logout", { p_token: token }); } catch (e) {} }
+    store.set(null); setToken(null); setMe(null); setPosts([]);
+  }, [token]);
 
-create or replace function public.admin_reset_password(p_token uuid, p_neis_id text)
-returns void
-language plpgsql security definer set search_path = public, extensions as $$
-declare t public.teachers := public._me(p_token);
-begin
-  perform public._check_admin(t);
-  update public.teachers set pw_hash = null, registered_at = null where neis_id = p_neis_id;
-  delete from public.sessions where neis_id = p_neis_id;
-end $$;
+  const handleErr = useCallback((e) => {
+    if (String(e && e.message).includes("SESSION_EXPIRED")) { logout(true); alert(ERRORS.SESSION_EXPIRED); return; }
+    setToast(errText(e));
+  }, [logout]);
 
--- ---------- 실행 권한 ----------
-revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function
-  public.check_teacher(text), public.register(text, text), public.login(text, text),
-  public.logout(uuid), public.change_password(uuid, text, text),
-  public.get_me(uuid), public.set_profile(uuid, text, text, text),
-  public.list_board(uuid),
-  public.add_post(uuid, text, text, text, text, text, text, boolean),
-  public.update_post(uuid, bigint, text, boolean),
-  public.delete_post(uuid, bigint), public.toggle_like(uuid, bigint),
-  public.add_comment(uuid, bigint, text, boolean), public.delete_comment(uuid, bigint),
-  public.admin_status(uuid), public.admin_set_hidden(uuid, text, bigint, boolean),
-  public.admin_set_period(uuid, timestamptz, timestamptz),
-  public.admin_reset_password(uuid, text)
-to anon, authenticated;
+  const loadMe = useCallback(async () => {
+    try { setMe(await rpc("get_me", { p_token: token })); } catch (e) { handleErr(e); }
+  }, [token, handleErr]);
+  const loadBoard = useCallback(async () => {
+    try { setPosts(await rpc("list_board", { p_token: token })); } catch (e) { handleErr(e); }
+  }, [token, handleErr]);
 
--- =====================================================================
--- 교직원 명단 입력 (예시를 지우고 실제 명단으로 바꿔서 실행)
---   neis_id : 나이스 아이디(소문자로 저장됨), name : 이름
---   관리자로 쓸 계정은 is_admin 을 true 로
--- =====================================================================
--- insert into public.teachers (neis_id, name, is_admin) values
---   ('hong123', '홍길동', true),
---   ('kim456',  '김철수', false);
---
--- 엑셀 명단이 있으면: Supabase > Table Editor > teachers > Insert > Import data from CSV
--- (CSV 머리글: neis_id,name,is_admin)
---
--- =====================================================================
--- 초기화가 필요할 때 (모든 글·댓글·공감 삭제, 명단은 유지)
---   truncate public.likes, public.comments, public.posts restart identity;
--- =====================================================================
+  useEffect(() => { if (token) { loadMe(); loadBoard(); } }, [token]);
+  useEffect(() => {
+    if (!token) return;
+    const t = setInterval(() => { if (document.visibilityState === "visible") loadBoard(); }, 20000);
+    return () => clearInterval(t);
+  }, [token, loadBoard]);
+  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); } }, [toast]);
+
+  const act = useCallback(async (fn, args) => {
+    try { await rpc(fn, { p_token: token, ...args }); await loadBoard(); return true; }
+    catch (e) { handleErr(e); return false; }
+  }, [token, loadBoard, handleErr]);
+
+  if (!token) return <Login onLogin={(t) => { store.set(t); setToken(t); }} />;
+  if (!me) return <div className="loading">불러오는 중…</div>;
+
+  const now = Date.now();
+  const openTime = now >= new Date(me.open_at).getTime() && now <= new Date(me.close_at).getTime();
+  const open = openTime || me.is_admin;
+  const before = now < new Date(me.open_at).getTime();
+  const needProfile = !me.subject || !me.dept || !me.grade;
+
+  return (
+    <div className="app">
+      <header>
+        <div className="brand">
+          <div className="title">2026 돌아보기 · 2027 함께 만들기</div>
+          <div className="sub">송악고등학교 교육과정 함께 만들기 주간</div>
+        </div>
+        <div className="user">
+          <button className="user-btn" onClick={() => setMenu(!menu)}>{me.name} 선생님 ▾</button>
+          {menu && (
+            <div className="menu" onClick={() => setMenu(false)}>
+              <button onClick={() => setModal("profile")}>내 소속</button>
+              <button onClick={() => setModal("pw")}>비밀번호 변경</button>
+              <button onClick={() => logout(false)}>로그아웃</button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className={"period-banner " + (openTime ? "open" : "closed")}>
+        {openTime ? "✏️ 작성 기간" : before ? "⏳ 작성 시작 전" : "🔒 작성이 마감되었어요"}
+        {" · "}{fmtDay(me.open_at)} ~ {fmtDay(me.close_at)}
+        {!openTime && me.is_admin && <span className="small"> (관리자는 작성 가능)</span>}
+        <button className="link refresh" onClick={loadBoard}>↻ 새로고침</button>
+      </div>
+
+      <nav className="tabs">
+        <button className={tab === "reflect" ? "on" : ""} onClick={() => setTab("reflect")}>① 2026 돌아보기</button>
+        <button className={tab === "topics" ? "on" : ""} onClick={() => setTab("topics")}>② 2027 논의 주제</button>
+        {me.is_admin && <button className={tab === "admin" ? "on" : ""} onClick={() => setTab("admin")}>관리</button>}
+      </nav>
+
+      <main>
+        {tab === "reflect" && <Reflect me={me} posts={posts} open={open} act={act} openProfile={() => setModal("profile")} />}
+        {tab === "topics" && <Topics me={me} posts={posts} open={open} act={act} />}
+        {tab === "admin" && me.is_admin && <Admin token={token} me={me} posts={posts} act={act} reloadMe={loadMe} />}
+      </main>
+
+      {(needProfile || modal === "profile") && (
+        <ProfileModal me={me} token={token} first={needProfile} onClose={() => setModal(null)} onSaved={() => { setModal(null); loadMe(); }} />
+      )}
+      {modal === "pw" && <PasswordModal token={token} onClose={() => setModal(null)} />}
+      {toast && <div className="toast" onClick={() => setToast("")}>{toast}</div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+</body>
+</html>

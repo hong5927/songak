@@ -120,6 +120,9 @@ th{font-size:12px;color:var(--muted)}
 .summary-btns{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
 .sum-label{font-weight:700;font-size:13px;margin-bottom:4px}
 .sum-label.good{color:var(--good-ink)}.sum-label.bad{color:var(--bad-ink)}
+.lead-check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;background:var(--pri-soft);border-radius:10px;padding:10px 12px;margin:8px 0 0;cursor:pointer}
+.lead-check input{width:auto;margin-top:3px}
+.lead-check.taken{background:#f1efe9;cursor:default}
 .mini-select{padding:4px 8px;font-size:13px;width:auto;max-width:180px}
 @media (max-width:720px){
   .summary-grid{grid-template-columns:1fr}
@@ -172,9 +175,17 @@ const ERRORS = {
   BAD_INPUT: "입력 내용을 확인해 주세요.",
   LEAD_TAKEN: "이미 다른 선생님이 이 보드의 정리 담당을 맡았어요. 잘못된 경우 관리자에게 알려 주세요.",
   NOT_LEAD: "이 보드의 정리 담당만 최종 정리를 쓸 수 있어요.",
+  GRADE_REQUIRED: "학년부 기획은 학년(담임)도 함께 골라 주세요. 고른 학년 보드의 정리 담당이 돼요.",
 };
+function roleName(gt) {
+  return gt === "grade" ? "학년부 기획" : GROUPS[gt].label + " " + GROUPS[gt].lead;
+}
 function errText(e) {
   const m = (e && e.message) || String(e);
+  if (m.includes("LEAD_TAKEN|")) {
+    const [, name, holder] = m.slice(m.indexOf("LEAD_TAKEN|")).split("|");
+    return `${name} 정리 담당은 이미 ${holder} 선생님이 맡았어요. 잘못된 경우 관리자에게 알려 주세요.`;
+  }
   const key = Object.keys(ERRORS).find((k) => m.includes(k));
   return key ? ERRORS[key] : "오류가 났어요: " + m;
 }
@@ -271,7 +282,7 @@ function Modal({ title, onClose, children }) {
   );
 }
 
-function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true, anonOnly = false }) {
+function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true, namedOnly = false }) {
   const [text, setText] = useState("");
   const [anon, setAnon] = useState(defaultAnon);
   const [busy, setBusy] = useState(false);
@@ -279,7 +290,7 @@ function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true
     e.preventDefault();
     if (!text.trim()) return;
     setBusy(true);
-    const ok = await onSubmit(text.trim(), anonOnly ? true : anon);
+    const ok = await onSubmit(text.trim(), namedOnly ? false : anon);
     setBusy(false);
     if (ok) setText("");
   };
@@ -287,7 +298,7 @@ function Composer({ placeholder, onSubmit, disabled, compact, defaultAnon = true
     <form className={"composer" + (compact ? " compact" : "")} onSubmit={go}>
       <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} rows={compact ? 2 : 3} maxLength={compact ? 500 : 1000} disabled={disabled} />
       <div className="composer-row">
-        {anonOnly ? <span className="small muted">🔒 익명으로 올라가요</span> : (
+        {namedOnly ? <span className="small muted">✍️ 이름과 함께 올라가요</span> : (
           <div className="seg small-seg">
             <button type="button" className={anon ? "on" : ""} onClick={() => setAnon(true)} disabled={disabled}>익명</button>
             <button type="button" className={!anon ? "on" : ""} onClick={() => setAnon(false)} disabled={disabled}>실명</button>
@@ -320,9 +331,10 @@ function CardTools({ item, type, me, act }) {
 // ------------------------------------------------------------------ 돌아보기 탭
 function Reflect({ me, posts, groups, open, act, openProfile }) {
   const [gtype, setGtype] = useState("subject");
-  const myGroup = me[gtype];
+  const myGroup = gtype === "dept" && me.dept === "학년부" ? null : me[gtype];
+  const boardList = GROUPS[gtype].list.filter((n) => n !== "해당 없음" && !(gtype === "dept" && n === "학년부"));
   const [view, setView] = useState(null);
-  const current = view && view.type === gtype ? view.name : (myGroup && myGroup !== "해당 없음" ? myGroup : GROUPS[gtype].list[0]);
+  const current = view && view.type === gtype ? view.name : (myGroup && myGroup !== "해당 없음" ? myGroup : boardList[0]);
   const canWrite = open && (me.is_admin || current === myGroup) && current !== "해당 없음";
 
   const items = posts.filter((p) => p.kind === "reflection" && p.group_type === gtype && p.group_name === current);
@@ -332,14 +344,14 @@ function Reflect({ me, posts, groups, open, act, openProfile }) {
     return c;
   }, [posts, gtype]);
 
-  const add = (col) => (text) => act("add_post", { p_kind: "reflection", p_group_type: gtype, p_group_name: current, p_col: col, p_area: null, p_content: text, p_anonymous: true });
+  const add = (col) => (text) => act("add_post", { p_kind: "reflection", p_group_type: gtype, p_group_name: current, p_col: col, p_area: null, p_content: text, p_anonymous: false });
   const lead = groups.leads.find((l) => l.group_type === gtype && l.group_name === current);
   const summary = groups.summaries.find((x) => x.group_type === gtype && x.group_name === current);
   const isLead = lead && lead.is_me;
   const canSummarize = isLead || me.is_admin;
   const exportBoard = () => {
-    const out = [["소속", "칸", "내용", "작성 시각"]];
-    items.forEach((p) => out.push([current, p.col === "good" ? "잘된 점" : "아쉬운 점", p.content, fmt(p.created_at)]));
+    const out = [["소속", "칸", "내용", "작성자", "작성 시각"]];
+    items.forEach((p) => out.push([current, p.col === "good" ? "잘된 점" : "아쉬운 점", p.content, p.is_anonymous ? "익명" : p.author_name, fmt(p.created_at)]));
     if (summary) { out.push([]); out.push([current, "최종 정리 - 잘된 점", summary.good, fmt(summary.updated_at)]); out.push([current, "최종 정리 - 개선 방향", summary.bad, fmt(summary.updated_at)]); }
     csvDownload(`돌아보기_${current}.csv`, out);
   };
@@ -347,7 +359,7 @@ function Reflect({ me, posts, groups, open, act, openProfile }) {
   return (
     <div>
       <div className="intro">
-        <b>맡은 일을 중심으로 2026학년도를 돌아봐 주세요.</b> 교과·부서·학년별로 잘된 점과 아쉬운 점을 남기면, 정리 담당이 모아서 정리하고 2027 논의 주제로 이어 가요.
+        <b>맡은 일을 중심으로 2026학년도를 돌아봐 주세요.</b> 교과·부서·학년별로 잘된 점과 아쉬운 점을 남기면, 정리 담당이 모아서 정리하고 제출해요.
       </div>
       <div className="seg">
         {Object.entries(GROUPS).map(([k, g]) => (
@@ -356,21 +368,22 @@ function Reflect({ me, posts, groups, open, act, openProfile }) {
       </div>
       <div className="group-bar">
         <select value={current} onChange={(e) => setView({ type: gtype, name: e.target.value })}>
-          {GROUPS[gtype].list.filter((n) => n !== "해당 없음").map((n) => (
+          {boardList.map((n) => (
             <option key={n} value={n}>{n}{n === myGroup ? " (내 소속)" : ""} · {counts[n] || 0}</option>
           ))}
         </select>
-        {!myGroup && <button className="btn ghost" onClick={openProfile}>내 {GROUPS[gtype].label} 설정하기</button>}
+        {!myGroup && !(gtype === "dept" && me.dept === "학년부") && <button className="btn ghost" onClick={openProfile}>내 {GROUPS[gtype].label} 설정하기</button>}
         {myGroup && current !== myGroup && myGroup !== "해당 없음" && <button className="btn ghost" onClick={() => setView(null)}>내 소속으로</button>}
       </div>
-      <LeadBar gtype={gtype} current={current} myGroup={myGroup} lead={lead} isLead={isLead} act={act} onExport={exportBoard} />
+      {gtype === "dept" && me.dept === "학년부" && <p className="small muted note">학년부 선생님은 '학년별' 탭의 담임 보드에서 함께 돌아봐요.</p>}
+      <LeadBar gtype={gtype} current={current} myGroup={myGroup} lead={lead} isLead={isLead} act={act} onExport={exportBoard} openProfile={openProfile} />
       {!canWrite && open && <p className="small muted note">다른 {GROUPS[gtype].label}의 보드는 읽기만 할 수 있어요.</p>}
-      <p className="small muted note">돌아보기 글은 모두 익명으로 올라가요. 작성자는 관리자도 알 수 없어요.</p>
+      <p className="small muted note">돌아보기 글은 이름과 함께 올라가요.</p>
       <div className="board two">
         {[["good", "잘된 점", "👍"], ["bad", "아쉬운 점 · 개선할 점", "🛠"]].map(([col, label, icon]) => (
           <div key={col} className={"column " + col}>
             <div className="col-head">{icon} {label} <span className="count">{items.filter((p) => p.col === col).length}</span></div>
-            {canWrite && <Composer key={gtype + current + col} anonOnly placeholder={`${current} — ${label}`} onSubmit={add(col)} />}
+            {canWrite && <Composer key={gtype + current + col} namedOnly placeholder={`${current} — ${label}`} onSubmit={add(col)} />}
             {items.filter((p) => p.col === col).slice().reverse().map((p) => (
               <div key={p.id} className={"card" + (p.hidden ? " hidden-card" : "")}>
                 <div className="card-text">{p.content}</div>
@@ -386,10 +399,8 @@ function Reflect({ me, posts, groups, open, act, openProfile }) {
   );
 }
 
-function LeadBar({ gtype, current, myGroup, lead, isLead, act, onExport }) {
-  const role = GROUPS[gtype].label + " " + GROUPS[gtype].lead;
-  const claim = () => { if (confirm(`${current}의 ${GROUPS[gtype].lead}로서 이 보드의 정리 담당을 맡을까요?`)) act("claim_lead", { p_group_type: gtype }); };
-  const release = () => { if (confirm("정리 담당을 내려놓을까요?")) act("release_lead", { p_group_type: gtype, p_group_name: current }); };
+function LeadBar({ gtype, current, myGroup, lead, isLead, act, onExport, openProfile }) {
+  const role = roleName(gtype);
   return (
     <div className="lead-bar">
       {lead ? (
@@ -398,9 +409,8 @@ function LeadBar({ gtype, current, myGroup, lead, isLead, act, onExport }) {
         <span className="muted">📝 아직 정리 담당({role})이 없어요.</span>
       )}
       <span className="lead-actions">
-        {!lead && current === myGroup && <button className="btn small-btn primary" onClick={claim}>{GROUPS[gtype].lead}{gtype === "subject" ? "라면" : "이라면"}, 정리 담당 맡기</button>}
+        {!lead && current === myGroup && <button className="btn small-btn" onClick={openProfile}>{role}이시면 '내 소속'에서 체크해 주세요</button>}
         {isLead && <button className="btn small-btn" onClick={onExport}>이 보드 내려받기(CSV)</button>}
-        {isLead && <button className="link" onClick={release}>내려놓기</button>}
       </span>
     </div>
   );
@@ -574,19 +584,19 @@ function Admin({ token, me, posts, groups, act, reloadMe }) {
 
       <section>
         <h3>📝 정리 담당 현황</h3>
-        <p className="small muted">교과 간사·부서 기획·학년 기획이 각 보드에서 스스로 맡아요. 잘못 맡았거나 비어 있으면 여기서 지정·해제할 수 있어요.</p>
+        <p className="small muted">교과 간사·부서 기획·학년부 기획이 '내 소속' 창에서 체크해 맡아요(학년부 기획은 자기 학년 담임 보드). 잘못 맡았거나 비어 있으면 여기서 지정·해제할 수 있어요.</p>
         <div className="table-wrap">
           <table>
             <thead><tr><th>구분</th><th>보드</th><th>정리 담당</th><th>최종 정리</th><th>지정 / 변경</th></tr></thead>
             <tbody>
-              {Object.entries(GROUPS).flatMap(([gt, g]) => g.list.filter((n) => n !== "해당 없음").map((n) => {
+              {Object.entries(GROUPS).flatMap(([gt, g]) => g.list.filter((n) => n !== "해당 없음" && !(gt === "dept" && n === "학년부")).map((n) => {
                 const l = groups.leads.find((x) => x.group_type === gt && x.group_name === n);
                 const sm = groups.summaries.find((x) => x.group_type === gt && x.group_name === n);
                 const members = (rows || []).filter((r) => r[gt] === n);
                 const others = (rows || []).filter((r) => r[gt] !== n);
                 return (
                   <tr key={gt + n}>
-                    <td className="small">{g.label} {g.lead}</td>
+                    <td className="small">{roleName(gt)}</td>
                     <td>{n}</td>
                     <td>{l ? l.name : <span className="badge">없음</span>}</td>
                     <td>{sm && (sm.good || sm.bad) ? <span className="badge ok">작성됨</span> : <span className="badge">미작성</span>}</td>
@@ -648,17 +658,36 @@ function Admin({ token, me, posts, groups, act, reloadMe }) {
 }
 
 // ------------------------------------------------------------------ 소속·비밀번호 창
-function ProfileModal({ me, token, onClose, onSaved, first }) {
+function ProfileModal({ me, token, groups, onClose, onSaved, first }) {
   const [v, setV] = useState({ subject: me.subject || "", dept: me.dept || "", grade: me.grade || "" });
+  const [subLead, setSubLead] = useState(!!me.subject_lead);
+  const [deptLead, setDeptLead] = useState(!!me.dept_lead);
   const [msg, setMsg] = useState("");
+  const holder = (gt, name) => {
+    const l = groups.leads.find((x) => x.group_type === gt && x.group_name === name);
+    return l && !l.is_me ? l.name : null;
+  };
   const save = async () => {
     if (!v.subject || !v.dept || !v.grade) { setMsg("세 가지 모두 골라 주세요. 해당하지 않으면 '해당 없음'을 고르면 돼요."); return; }
-    try { await rpc("set_profile", { p_token: token, p_subject: v.subject, p_dept: v.dept, p_grade: v.grade }); onSaved(); }
-    catch (e) { setMsg(errText(e)); }
+    if (deptLead && v.dept === "학년부" && v.grade === "해당 없음") { setMsg(ERRORS.GRADE_REQUIRED); return; }
+    try {
+      await rpc("set_profile", { p_token: token, p_subject: v.subject, p_dept: v.dept, p_grade: v.grade,
+        p_subject_lead: subLead && v.subject !== "해당 없음", p_dept_lead: deptLead && v.dept !== "해당 없음" });
+      onSaved();
+    } catch (e) { setMsg(errText(e)); }
   };
+  const subHolder = v.subject && v.subject !== "해당 없음" ? holder("subject", v.subject) : null;
+  const deptHolder = v.dept === "학년부" ? (v.grade && v.grade !== "해당 없음" ? holder("grade", v.grade) : null)
+    : v.dept && v.dept !== "해당 없음" ? holder("dept", v.dept) : null;
+  const leadBox = (checked, set, label, hint, taken) => (
+    <label className={"lead-check" + (taken ? " taken" : "")}>
+      <input type="checkbox" checked={checked && !taken} disabled={!!taken} onChange={(e) => set(e.target.checked)} />
+      <span><b>{label}</b><br /><span className="small muted">{taken ? `이미 ${taken} 선생님이 정리 담당을 맡았어요.` : hint}</span></span>
+    </label>
+  );
   return (
     <Modal title={first ? "먼저 내 소속을 알려 주세요" : "내 소속"} onClose={first ? () => {} : onClose}>
-      <p className="small muted">2026학년도에 맡았던 교과·부서·학년을 골라 주세요. 이 소속의 돌아보기 보드에 글을 쓸 수 있어요. 소속을 바꾸면 예전 소속의 정리 담당은 자동으로 내려놓게 돼요.</p>
+      <p className="small muted">2026학년도에 맡았던 교과·부서·학년을 골라 주세요. 이 소속의 돌아보기 보드에 글을 쓸 수 있어요. 교과 간사·부서 기획이시면 체크해 주세요. 그 보드의 정리 담당이 돼요.</p>
       {Object.entries(GROUPS).map(([k, g]) => (
         <div key={k}>
           <label>{g.label}</label>
@@ -666,6 +695,11 @@ function ProfileModal({ me, token, onClose, onSaved, first }) {
             <option value="">선택하세요</option>
             {g.list.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
+          {k === "subject" && v.subject && v.subject !== "해당 없음" &&
+            leadBox(subLead, setSubLead, `저는 ${v.subject} 간사예요`, "체크하면 이 교과 돌아보기 보드의 정리 담당이 돼요.", subHolder)}
+          {k === "dept" && v.dept && v.dept !== "해당 없음" &&
+            leadBox(deptLead, setDeptLead, `저는 ${v.dept} 기획이에요`,
+              v.dept === "학년부" ? "체크하면 아래에서 고른 학년(담임) 보드의 정리 담당이 돼요." : "체크하면 이 부서 돌아보기 보드의 정리 담당이 돼요.", deptHolder)}
         </div>
       ))}
       {msg && <p className="error">{msg}</p>}
@@ -788,7 +822,7 @@ function App() {
       </main>
 
       {(needProfile || modal === "profile") && (
-        <ProfileModal me={me} token={token} first={needProfile} onClose={() => setModal(null)} onSaved={() => { setModal(null); loadMe(); }} />
+        <ProfileModal me={me} token={token} groups={groups} first={needProfile} onClose={() => setModal(null)} onSaved={() => { setModal(null); loadMe(); loadBoard(); }} />
       )}
       {modal === "pw" && <PasswordModal token={token} onClose={() => setModal(null)} />}
       {toast && <div className="toast" onClick={() => setToast("")}>{toast}</div>}

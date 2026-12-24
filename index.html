@@ -241,6 +241,7 @@ th{font-size:12px;color:var(--muted)}
 .card-meta .edit-link{margin-left:auto}
 .card-meta .edit-link + .tools{margin-left:10px}
 .edit-box{margin:0 0 6px}
+.nowrap{white-space:nowrap}
 </style>
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
@@ -287,6 +288,9 @@ const ERRORS = {
   NOT_ALLOWED: "권한이 없거나 이미 삭제된 글이에요.",
   NOT_ADMIN: "관리자만 쓸 수 있는 기능이에요.",
   NOT_MANAGER: "41조 연수 관리 권한이 없어요.",
+  ID_TAKEN: "이미 있는 아이디예요.",
+  BAD_ID: "아이디는 영문 소문자, 숫자, 점(.), 밑줄(_), 하이픈(-)으로 2~40자만 쓸 수 있어요.",
+  NOT_FOUND: "해당 선생님을 찾지 못했어요.",
   NOT_OWNER: "권한 관리는 총괄 관리자만 할 수 있어요.",
   BAD_INPUT: "입력 내용을 확인해 주세요.",
   LEAD_TAKEN: "이미 다른 선생님이 이 보드의 정리 담당을 맡았어요. 잘못된 경우 관리자에게 알려 주세요.",
@@ -971,6 +975,17 @@ function Admin({ token, me, posts, groups, act, reloadMe }) {
     if (!confirm(`${t.name} 선생님의 비밀번호를 초기화할까요? 다음 접속 때 새로 정하게 돼요.`)) return;
     if (await act("admin_reset_password", { p_neis_id: t.neis_id })) { setMsg(`${t.name} 선생님 비밀번호를 초기화했어요.`); load(); }
   };
+  const rename = async (t) => {
+    const n = prompt(`${t.name} 선생님의 나이스 아이디를 무엇으로 바꿀까요?\n(지금: ${t.neis_id})`, t.neis_id);
+    if (n == null) return;
+    const v = n.trim().toLowerCase();
+    if (!v || v === t.neis_id) return;
+    if (!confirm(`${t.name} 선생님 아이디를 '${t.neis_id}' → '${v}'(으)로 바꿀까요?\n비밀번호, 소속, 작성한 글은 그대로 옮겨져요.`)) return;
+    if (await act("admin_rename_teacher", { p_old: t.neis_id, p_new: v })) {
+      setMsg(`${t.name} 선생님 아이디를 '${v}'(으)로 바꿨어요. 이제 '${v}'로 로그인하면 돼요.`);
+      load(); if (t.neis_id === me.neis_id) reloadMe();
+    }
+  };
   const exportPosts = () => {
     const out = [["영역", "주제와 이유", "작성자", "공감", "댓글 수", "숨김", "작성 시각"]];
     posts.filter((p) => p.kind === "topic").sort((a, b) => a.area.localeCompare(b.area) || b.like_count - a.like_count)
@@ -1087,7 +1102,7 @@ function Admin({ token, me, posts, groups, act, reloadMe }) {
                   <td className="small">{[t.subject, t.dept, t.grade].filter(Boolean).join(" · ")}</td>
                   <td>{t.registered ? "✓" : "–"}</td>
                   <td>{t.participated ? <span className="badge ok">참여</span> : <span className="badge">미참여</span>}</td>
-                  <td>{t.registered && <button className="link" onClick={() => reset(t)}>비번 초기화</button>}</td>
+                  <td className="nowrap"><button className="link" onClick={() => rename(t)}>아이디 변경</button>{t.registered && <> · <button className="link" onClick={() => reset(t)}>비번 초기화</button></>}</td>
                 </tr>
               ))}
             </tbody>
